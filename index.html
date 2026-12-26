@@ -541,6 +541,8 @@ dialog.dialog-fallback{position:fixed; left:50%; top:50%; transform:translate(-5
   min-height:46px; padding:0 16px; border-radius:12px; border:1px solid var(--danger); background:var(--soft-danger); color:var(--danger); font-weight:800;
 }
 .danger-btn:hover{filter:brightness(1.08)}
+/* 결과 카드 버튼 행 안에서도 붉은 삭제 버튼 색이 유지되도록 (.result-actions button 보다 우선) */
+.result-actions .danger-btn{background:var(--soft-danger); border-color:var(--danger); color:var(--danger)}
 .help-dialog{width:min(94vw, 780px); padding:0; max-height:86vh}
 .help-head{display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--panel); border-radius:18px 18px 0 0}
 .help-head h3{margin:0}
@@ -3319,8 +3321,35 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
         '<div class="result-actions">' +
         '<a class="primary" href="' + it.url + '" download="' + esc(it.name) + '">⬇ ' + extLabel + ' 다운로드</a>' +
         '<button type="button" class="mix-addB" data-i="' + i + '">＋ B 플레이리스트에 추가</button>' +
+        '<button type="button" class="mix-del danger-btn" data-i="' + i + '" title="이 믹스 결과 삭제" aria-label="이 믹스 결과 삭제">삭제</button>' +
         '</div></div>';
     }).join('');
+  }
+  /* 믹스다운 결과 하나를 삭제: 미리듣기 정지 · ObjectURL 해제 · 카드 갱신 (이미 B에 추가한 곡은 그대로) */
+  function removeMixItem(i) {
+    var it = mixItems[i]; if (!it) return;
+    var box = $('#mixdownResult');
+    var node = box ? box.querySelectorAll('.rec-item')[i] : null;
+    if (node) {
+      node.querySelectorAll('audio').forEach(function (a) {
+        try { a.pause(); } catch (e) {}
+        try { a.removeAttribute('src'); } catch (e) {}
+      });
+    }
+    try { URL.revokeObjectURL(it.url); } catch (e) {}
+    mixItems.splice(i, 1);
+    if (node) node.remove();
+    if (box) {
+      if (!mixItems.length) { box.hidden = true; box.innerHTML = ''; }
+      else {
+        box.querySelectorAll('.mix-addB, .mix-del').forEach(function (b) {
+          var n = Number(b.dataset.i);
+          if (n > i) b.dataset.i = String(n - 1);
+        });
+      }
+    }
+    if (!mixdownBusy) setEncUI('mix', false, 0, 'MP3 인코딩 준비 중…');
+    toast('믹스 결과를 삭제했습니다.', 'ok', 2600);
   }
   function mixFormatNow() { var el = $('#mixFormat'); return el && el.value === 'wav' ? 'wav' : 'mp3'; }
   function syncMixFormatUI() {
@@ -4049,6 +4078,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       '<a class="primary" id="convMp3Link" href="' + (mp3Ready ? r.mp3.url : '#') + '" download="' + esc(r.baseName + '.mp3') + '"' + (mp3Ready ? '' : ' hidden') + '>⬇ MP3 저장' + (mp3Ready ? (' (' + r.mp3.kbps + ' kbps · ' + fmtBytes(r.mp3.size) + ')') : '') + '</a>' +
       '<button type="button" id="convAddB"' + (r.addedToB ? ' disabled' : '') + '>' + (r.addedToB ? '✓ B 플레이리스트에 추가됨' : '＋ B 플레이리스트에 추가') + '</button>' +
       '<button type="button" id="convGoMixer">🎛 믹서에서 듣기</button>' +
+      '<button type="button" id="convDeleteBtn" class="danger-btn" title="변환 결과 삭제" aria-label="변환 결과 삭제">삭제</button>' +
       '</div>';
     var nameIn = $('#convResultName', box);
     if (nameIn) {
@@ -4070,6 +4100,30 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     if (addBtn) addBtn.addEventListener('click', function () { addConvResultToB(); });
     var go = $('#convGoMixer', box);
     if (go) go.addEventListener('click', function () { switchTab('mixer'); });
+    var delBtn = $('#convDeleteBtn', box);
+    if (delBtn) delBtn.addEventListener('click', function () { deleteConvResult(); });
+  }
+  /* 변환 결과 삭제: 미리듣기 정지 · WAV/MP3 ObjectURL 해제 · 결과 참조 초기화 (이미 B에 추가한 곡은 그대로) */
+  async function deleteConvResult() {
+    var r = conv.result; if (!r) return;
+    if (convMp3Busy) { toast('MP3로 저장하는 중에는 삭제할 수 없습니다. 잠시 후 다시 시도해 주세요.', 'warn', 3200); return; }
+    if (!(await uiConfirm('이 변환 결과를 삭제할까요?\n플레이리스트에 이미 추가한 곡은 그대로 남습니다.', { title: '변환 결과 삭제', okText: '삭제' }))) return;
+    if (conv.result !== r) return;
+    var box = $('#convResult');
+    if (box) {
+      box.querySelectorAll('audio').forEach(function (a) {
+        try { a.pause(); } catch (e) {}
+        try { a.removeAttribute('src'); } catch (e) {}
+      });
+    }
+    try { URL.revokeObjectURL(r.url); } catch (e) {}
+    if (r.mp3) { try { URL.revokeObjectURL(r.mp3.url); } catch (e) {} }
+    conv.result = null;
+    conv.lastMp3 = null;
+    if (box) { box.hidden = true; box.innerHTML = ''; }
+    setEncUI('conv', false, 0, 'MP3 변환 준비 중…');
+    setConvProgress(0);
+    setConvStatus('변환 결과를 삭제했습니다.', 'idle');
   }
   async function addConvResultToB() {
     var r = conv.result; if (!r || r.addedToB) return;
@@ -4261,6 +4315,15 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     if (mixFmt) mixFmt.addEventListener('change', function () { syncMixFormatUI(); });
     $('#recBtn').addEventListener('click', function () { if (rec.active) stopRecording(); else startRecording(); });
     $('#mixdownResult').addEventListener('click', async function (e) {
+      var del = e.target.closest('.mix-del');
+      if (del) {
+        var di = Number(del.dataset.i);
+        var dit = mixItems[di]; if (!dit) return;
+        if (!(await uiConfirm('이 믹스 결과를 삭제할까요?\n플레이리스트에 이미 추가한 곡은 그대로 남습니다.', { title: '믹스 결과 삭제', okText: '삭제' }))) return;
+        if (mixItems[di] !== dit) return;
+        removeMixItem(di);
+        return;
+      }
       var btn = e.target.closest('.mix-addB'); if (!btn) return;
       var it = mixItems[Number(btn.dataset.i)]; if (!it) return;
       btn.disabled = true;
