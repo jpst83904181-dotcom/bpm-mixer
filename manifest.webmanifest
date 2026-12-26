@@ -1,0 +1,41 @@
+{
+  "name": "BPM 듀얼 믹서 — 원본 A · 변환 B 지연 동시 재생 & BPM 변환",
+  "short_name": "BPM 믹서",
+  "description": "줄넘기 음악 BPM 구간 변환 + 원본 A · 변환 B 듀얼 동시 재생 믹서. 브라우저 안에서만 동작하는 단일 파일 웹앱.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0f172a",
+  "background_color": "#0f172a",
+  "categories": ["music", "utilities"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
