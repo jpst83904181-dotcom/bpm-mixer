@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<meta name="description" content="줄넘기 음악 BPM 구간 변환 + A·B 원곡 · C 변환 BPM 트리플 동시 재생 믹서. 인터넷 없이 브라우저 안에서 동작하는 단일 파일 웹앱.">
+<meta name="description" content="줄넘기 음악 BPM 구간 변환 + A·B 원곡 · C 변환 BPM 트리플 동시 재생 믹서. Google 로그인·관리자 승인 후 이용하는 단일 파일 웹앱.">
 <title>BPM 트리플 믹서 — A·B 원곡 · C 변환 BPM 지연 동시 재생 &amp; BPM 변환</title>
 <style>
 /* ===== BPM 듀얼 믹서 — 단일 파일 스타일 (외부 폰트/CDN 없음) ===== */
@@ -611,6 +611,206 @@ html[data-theme="light"] .toast{background:#233044; color:#f2f7fd}
 @media (prefers-reduced-motion: reduce){
   *{animation-duration:.001s !important; transition-duration:.001s !important}
 }
+
+/* ============================================================
+   v5 — 인증 게이트(Google 로그인·승인 대기·차단·1기기 잠금) · 관리자 패널 · 내 계정
+   ============================================================ */
+/* -------- 헤더: 관리자 버튼 + 대기 배지 -------- */
+.admin-btn{gap:6px; white-space:nowrap; padding:0 12px}
+.admin-badge{
+  display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 6px;
+  border-radius:999px; background:#f59e0b; color:#1b1303; font-size:11.5px; font-weight:800; line-height:1;
+  box-shadow:0 0 0 2px rgba(245,158,11,.25);
+}
+.admin-badge[hidden]{display:none !important}
+
+/* -------- 인증 게이트 (전체 화면, 다크 네이비 + A/B/C 포인트) -------- */
+.auth-gate{
+  position:fixed; inset:0; z-index:600; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:24px 16px calc(24px + env(safe-area-inset-bottom));
+  color:#e9eff7;
+  background:
+    radial-gradient(900px 480px at 12% -8%, rgba(59,130,246,.20), transparent 62%),
+    radial-gradient(760px 420px at 94% 4%, rgba(245,158,11,.14), transparent 60%),
+    radial-gradient(820px 520px at 50% 112%, rgba(16,185,129,.16), transparent 62%),
+    linear-gradient(180deg, #070c16 0%, #0a1120 55%, #070c16 100%);
+  overflow-y:auto; -webkit-overflow-scrolling:touch;
+}
+.auth-gate[hidden]{display:none !important}
+.auth-wrap{width:100%; max-width:460px; display:flex; flex-direction:column; align-items:stretch; margin:auto 0}
+.auth-screen{
+  width:100%; background:rgba(15,23,38,.88); border:1px solid #25344c; border-radius:24px;
+  padding:36px 30px 30px; text-align:center; box-shadow:0 26px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+}
+.auth-screen[hidden]{display:none !important}
+.auth-logo{
+  width:68px; height:68px; margin:0 auto 14px; border-radius:20px; display:grid; place-items:center; font-size:32px;
+  background:linear-gradient(145deg, #1b2a44, #101a2c); border:1px solid #31445f;
+  box-shadow:0 10px 26px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.auth-brand{font-size:25px; font-weight:800; letter-spacing:-.02em; color:#f4f8ff}
+.auth-dots{display:flex; gap:6px; justify-content:center; margin-bottom:16px}
+.auth-dots span{width:9px; height:9px; border-radius:999px}
+.auth-dots .d-a{background:#3b82f6; box-shadow:0 0 12px rgba(59,130,246,.8)}
+.auth-dots .d-b{background:#10b981; box-shadow:0 0 12px rgba(16,185,129,.8)}
+.auth-dots .d-c{background:#f59e0b; box-shadow:0 0 12px rgba(245,158,11,.8)}
+.auth-lead{margin-top:8px; font-size:16px; font-weight:700; color:#cfe0f5}
+.auth-desc{margin-top:10px; font-size:14px; line-height:1.65; color:#9fb2ca; overflow-wrap:anywhere}
+.auth-title{margin-top:14px; font-size:20px; font-weight:800; color:#f4f8ff; letter-spacing:-.01em}
+.auth-icon{
+  width:72px; height:72px; margin:0 auto; border-radius:999px; display:grid; place-items:center; font-size:34px;
+  background:rgba(147,163,184,.12); border:1px solid #2c3e58;
+}
+.auth-icon.amber{background:rgba(245,158,11,.14); border-color:rgba(245,158,11,.5)}
+.auth-icon.red{background:rgba(248,113,113,.14); border-color:rgba(248,113,113,.5)}
+.auth-icon.blue{background:rgba(59,130,246,.16); border-color:rgba(59,130,246,.55)}
+.google-btn{
+  margin-top:24px; width:100%; min-height:54px; padding:0 18px; border-radius:14px; border:0;
+  background:#ffffff; color:#1f2937; font-size:15.5px; font-weight:800; letter-spacing:-.01em;
+  display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  box-shadow:0 10px 24px rgba(0,0,0,.35); transition:transform .06s, filter .15s;
+}
+.google-btn:hover{filter:brightness(.96)}
+.google-btn:active{transform:scale(.985)}
+.google-btn:disabled{opacity:.7; filter:grayscale(.2)}
+.google-g{width:22px; height:22px; flex:none}
+.auth-note{margin-top:16px; font-size:12.5px; line-height:1.65; color:#8496ad; overflow-wrap:anywhere}
+.auth-device{margin-top:10px; font-size:12px; color:#6f8199}
+.auth-email-chip{
+  display:inline-flex; align-items:center; gap:8px; max-width:100%; margin-top:18px; padding:9px 16px;
+  border-radius:999px; background:#0b1424; border:1px solid #2a3c57; color:#dbe8f8;
+  font-size:13.5px; font-weight:700; overflow-wrap:anywhere; text-align:left;
+}
+.auth-btns{display:flex; flex-direction:column; gap:10px; margin-top:22px}
+.auth-btn{width:100%; min-height:50px; font-size:15px; border-radius:14px}
+.auth-msg{margin-top:14px; font-size:13px; line-height:1.55; color:#a9bdd6; overflow-wrap:anywhere}
+.auth-msg.error{color:#fca5a5}
+.auth-msg[hidden]{display:none !important}
+.auth-spinner{
+  width:34px; height:34px; margin:22px auto 0; border-radius:999px;
+  border:3px solid rgba(148,163,184,.25); border-top-color:#38bdf8; animation:authSpin .8s linear infinite;
+}
+@keyframes authSpin{to{transform:rotate(360deg)}}
+.auth-screen.auth-loading{padding:44px 30px}
+.auth-screen.auth-loading .auth-desc{margin-top:14px}
+.auth-footer{margin-top:18px; text-align:center; font-size:11.5px; color:#5e7089; letter-spacing:.02em}
+.auth-setup-details{
+  margin-top:20px; text-align:left; font-size:12.5px; line-height:1.7; color:#9fb2ca;
+  background:#0b1424; border:1px solid #2a3c57; border-radius:14px; padding:12px 14px;
+}
+.auth-setup-details summary{cursor:pointer; font-weight:700; color:#cfe0f5}
+.auth-setup-details ol{margin:8px 0 0; padding-left:18px}
+.auth-setup-details code{background:#172338; color:#dbe8f8}
+
+/* mock(테스트) 계정 선택 UI */
+.mock-accounts{margin-top:14px; padding:12px; border-radius:14px; background:#0b1424; border:1px dashed #3a4d6a; text-align:left}
+.mock-accounts[hidden]{display:none !important}
+.mock-accounts-title{font-size:12.5px; font-weight:800; color:#fbbf24; margin-bottom:8px}
+.mock-accounts-hint{font-size:12px; color:#93a3b8}
+.mock-account-btn{
+  display:flex; flex-direction:column; gap:2px; width:100%; min-height:48px; margin-top:6px; padding:8px 12px;
+  border-radius:10px; border:1px solid #2f4260; background:#101c2f; color:#e9eff7; text-align:left; font-size:13px;
+}
+.mock-account-btn span{font-size:12px; color:#93a3b8}
+
+/* -------- 내 계정 다이얼로그 -------- */
+.account-dialog{width:min(92vw, 440px)}
+.account-info{margin:4px 0 14px; border:1px solid var(--line); border-radius:12px; overflow:hidden}
+.account-row{display:flex; justify-content:space-between; gap:12px; padding:10px 12px; font-size:13.5px; border-bottom:1px solid var(--line)}
+.account-row:last-child{border-bottom:0}
+.account-row span{color:var(--muted); flex:none}
+.account-row strong{font-weight:700; overflow-wrap:anywhere; text-align:right}
+
+/* -------- 관리자 패널 -------- */
+.admin-dialog{
+  width:min(94vw, 860px); max-width:860px; padding:0; max-height:88vh; overflow:hidden;
+  display:none; flex-direction:column;
+}
+.admin-dialog[open]{display:flex}
+.admin-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 18px; border-bottom:1px solid var(--line); background:var(--panel)}
+.admin-head-title h3{margin:0; font-size:17px}
+.admin-summary{margin-top:3px; font-size:12px; color:var(--muted)}
+.admin-head-actions{display:flex; gap:8px}
+.admin-toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px 18px 6px}
+.admin-tabs{display:flex; gap:4px; padding:4px; background:var(--panel-2); border:1px solid var(--line); border-radius:12px; flex-wrap:wrap}
+.admin-tab{
+  min-height:40px; padding:0 12px; border:0; border-radius:9px; background:transparent; color:var(--muted);
+  font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+}
+.admin-tab:hover{color:var(--text)}
+.admin-tab.active{background:var(--accent); color:var(--accent-ink)}
+.admin-tab-cnt{
+  display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 6px;
+  border-radius:999px; background:var(--panel-3); color:var(--text); font-size:11.5px; font-weight:800;
+}
+.admin-tab-cnt.is-zero{opacity:.55}
+.admin-tab-cnt.is-pending{background:#f59e0b; color:#1b1303}
+.admin-tab.active .admin-tab-cnt{background:rgba(0,0,0,.2); color:inherit}
+.admin-tab.active .admin-tab-cnt.is-pending{background:#b45309; color:#fff7e6}
+.admin-search{
+  flex:1 1 200px; min-height:42px; min-width:160px; padding:0 12px; border-radius:11px; border:1px solid var(--line-2);
+  background:var(--panel-2); color:var(--text); font-size:14px;
+}
+.dialog .admin-search{margin-bottom:0}
+.admin-msg{margin:8px 18px 0; padding:8px 12px; border-radius:10px; font-size:13px; font-weight:600; background:var(--soft-warn); border:1px solid var(--warn)}
+.admin-msg.ok{background:var(--soft-ok); border-color:var(--ok)}
+.admin-msg.error{background:var(--soft-danger); border-color:var(--danger)}
+.admin-msg[hidden]{display:none !important}
+.admin-list{padding:10px 18px 18px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; flex:1; min-height:140px}
+.admin-empty{padding:26px 10px; text-align:center; color:var(--muted); font-size:13.5px}
+.admin-row{
+  display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
+  padding:12px 14px; border:1px solid var(--line); border-left:4px solid var(--line-2); border-radius:14px; background:var(--panel-2);
+}
+.admin-row.status-pending{border-left-color:var(--warn)}
+.admin-row.status-approved{border-left-color:var(--ok)}
+.admin-row.status-blocked{border-left-color:var(--danger)}
+.admin-row-main{flex:1 1 240px; min-width:0}
+.admin-row-top{display:flex; flex-wrap:wrap; align-items:center; gap:6px}
+.admin-row-name{font-size:15px; font-weight:800}
+.admin-row-email{font-size:13px; color:var(--muted); overflow-wrap:anywhere}
+.admin-row-meta{display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:5px; font-size:12px; color:var(--muted-2)}
+.role-chip{font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; background:var(--soft-a); border:1px solid var(--soft-a-line); color:var(--text)}
+.self-chip{font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; background:var(--panel-3); color:var(--muted)}
+.status-badge{font-size:11.5px; font-weight:800; padding:2px 9px; border-radius:999px; border:1px solid transparent; white-space:nowrap}
+.status-badge.status-pending{background:var(--soft-warn); border-color:rgba(251,191,36,.55); color:var(--warn)}
+html[data-theme="light"] .status-badge.status-pending{color:#92400e}
+.status-badge.status-approved{background:var(--soft-ok); border-color:rgba(52,211,153,.55); color:var(--ok)}
+.status-badge.status-blocked{background:var(--soft-danger); border-color:rgba(248,113,113,.55); color:var(--danger)}
+.admin-row-actions{display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end}
+.admin-act{min-height:44px; min-width:56px; padding:0 12px}
+.admin-act.act-approve:not(:disabled){background:var(--soft-b); border-color:var(--soft-b-line); color:var(--b)}
+html[data-theme="light"] .admin-act.act-approve:not(:disabled){color:#047857}
+.admin-act.act-block:not(:disabled){background:var(--soft-danger); border-color:var(--danger); color:var(--danger)}
+.admin-act.act-reset:not(:disabled){background:var(--soft-c); border-color:var(--soft-c-line); color:var(--c)}
+html[data-theme="light"] .admin-act.act-reset:not(:disabled){color:#b45309}
+
+@media (max-width:640px){
+  .auth-gate{align-items:center; justify-content:flex-start; padding:calc(18px + env(safe-area-inset-top)) 12px 24px}
+  .auth-wrap{max-width:100%; margin:auto 0}
+  .auth-screen{padding:28px 18px 22px; border-radius:20px}
+  .auth-brand{font-size:22px}
+  .auth-title{font-size:18px}
+  .auth-screen.auth-loading{padding:34px 18px}
+  .google-btn{min-height:52px; font-size:15px}
+  .admin-dialog{width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0; border-left:0; border-right:0; border-top:0; border-bottom:0; margin:0}
+  .admin-head{padding:12px 14px}
+  .admin-toolbar{padding:10px 14px 4px}
+  .admin-tabs{width:100%}
+  .admin-tab{flex:1 1 auto; justify-content:center; padding:0 8px}
+  .admin-search{flex-basis:100%}
+  .admin-list{padding:8px 12px 16px}
+  .admin-row{padding:12px}
+  .admin-row-actions{width:100%; justify-content:stretch}
+  .admin-act{flex:1 1 calc(50% - 6px)}
+  .dialog-btns .ghost-btn,.dialog-btns .danger-btn{flex:1}
+  .account-dialog{width:min(94vw, 420px)}
+}
+
+/* 인증 화면 한글 줄바꿈: 단어 중간에서 끊기지 않게 */
+.auth-lead,.auth-desc,.auth-title,.auth-note,.auth-msg,.auth-setup-details,.account-dialog .hint{word-break:keep-all}
+.auth-email-chip{word-break:break-word}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -621,6 +821,8 @@ html[data-theme="light"] .toast{background:#233044; color:#f2f7fd}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
+<!-- 로그인·승인·기기 확인을 통과한 뒤에만 auth.js 가 hidden 을 풀어 주는 메인 앱 영역 -->
+<div id="appShell" hidden>
 <header class="topbar">
   <div class="brand">
     <div class="logo" aria-hidden="true">🎛️</div>
@@ -634,6 +836,8 @@ html[data-theme="light"] .toast{background:#233044; color:#f2f7fd}
     <button class="tab" role="tab" data-tab="convert" aria-selected="false" aria-controls="tab-convert">⏩ BPM 변환</button>
   </nav>
   <div class="top-actions">
+    <button id="adminBtn" class="ghost-btn admin-btn" type="button" hidden title="관리자 패널 — 가입 승인 · 차단 · 기기 초기화">🛡 관리자 <span id="adminPendingBadge" class="admin-badge" hidden>0</span></button>
+    <button id="accountBtn" class="icon-btn" type="button" title="내 계정" aria-label="내 계정">👤</button>
     <button id="themeToggle" class="icon-btn" title="라이트/다크 전환" aria-label="라이트/다크 테마 전환">☀️</button>
     <button id="helpBtn" class="ghost-btn">도움말</button>
   </div>
@@ -881,6 +1085,143 @@ html[data-theme="light"] .toast{background:#233044; color:#f2f7fd}
     </div>
   </section>
 </main>
+</div><!-- /#appShell -->
+
+<!-- ============================================================
+     인증 게이트 (auth.js) — 승인되어 메인 앱이 열리기 전까지 표시되는 전체 화면
+     화면 전환: data-screen = loading | login | pending | blocked | deviceLocked | error | setupPending | app
+     ============================================================ -->
+<div id="authGate" class="auth-gate" data-screen="loading">
+  <div class="auth-wrap">
+
+    <section class="auth-screen auth-loading" data-screen="loading">
+      <div class="auth-logo" aria-hidden="true">🎛️</div>
+      <h1 class="auth-brand">BPM 트리플 믹서</h1>
+      <div class="auth-spinner" aria-hidden="true"></div>
+      <p class="auth-desc">로그인 상태를 확인하는 중…</p>
+    </section>
+
+    <section class="auth-screen auth-login" data-screen="login" hidden>
+      <div class="auth-dots" aria-hidden="true"><span class="d-a"></span><span class="d-b"></span><span class="d-c"></span></div>
+      <div class="auth-logo" aria-hidden="true">🎛️</div>
+      <h1 class="auth-brand">BPM 트리플 믹서</h1>
+      <p class="auth-lead">승인된 회원만 이용할 수 있습니다</p>
+      <button id="authGoogleBtn" class="google-btn" type="button">
+        <svg class="google-g" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span class="google-btn-label">Google 계정으로 로그인</span>
+      </button>
+      <p id="authLoginError" class="auth-msg error" hidden role="alert"></p>
+      <div id="mockAccounts" class="mock-accounts" hidden></div>
+      <p class="auth-note">처음 로그인하면 가입 신청이 접수되고, 관리자가 승인한 뒤 이용할 수 있습니다.<br>한 계정은 한 기기에서만 사용할 수 있습니다.</p>
+      <p class="auth-device">이 기기: <span id="authDeviceLabel">—</span></p>
+    </section>
+
+    <section class="auth-screen" data-screen="pending" hidden>
+      <div class="auth-icon amber" aria-hidden="true">⏳</div>
+      <h2 class="auth-title">가입 신청이 접수되었습니다</h2>
+      <p class="auth-desc">관리자 승인 후 이용할 수 있습니다.<br>승인되면 이 화면이 자동으로 바뀝니다.</p>
+      <div class="auth-email-chip"><span aria-hidden="true">📧</span> <span id="authPendingEmail">—</span></div>
+      <p id="authPendingMsg" class="auth-msg" hidden role="status"></p>
+      <div class="auth-btns">
+        <button id="authRefreshBtn" class="accent-btn auth-btn" type="button">🔄 승인 상태 새로고침</button>
+        <button id="authLogoutPending" class="ghost-btn auth-btn" type="button">로그아웃</button>
+      </div>
+    </section>
+
+    <section class="auth-screen" data-screen="blocked" hidden>
+      <div class="auth-icon red" aria-hidden="true">🚫</div>
+      <h2 class="auth-title">이용이 제한된 계정입니다</h2>
+      <p class="auth-desc">관리자에게 문의해 주세요.</p>
+      <div class="auth-email-chip"><span aria-hidden="true">📧</span> <span id="authBlockedEmail">—</span></div>
+      <div class="auth-btns">
+        <button id="authLogoutBlocked" class="ghost-btn auth-btn" type="button">로그아웃</button>
+      </div>
+    </section>
+
+    <section class="auth-screen" data-screen="deviceLocked" hidden>
+      <div class="auth-icon blue" aria-hidden="true">📱</div>
+      <h2 class="auth-title">다른 기기에서 로그인되었습니다</h2>
+      <p class="auth-desc">다른 기기에서 로그인되어 현재 기기가 로그아웃되었습니다.<br>한 계정은 한 기기에서만 사용할 수 있습니다.</p>
+      <div class="auth-email-chip"><span aria-hidden="true">📧</span> <span id="authLockedEmail">—</span></div>
+      <div class="auth-btns">
+        <button id="authReloginBtn" class="accent-btn auth-btn" type="button">이 기기에서 다시 로그인</button>
+      </div>
+      <p class="auth-note">이 기기에서 계속 쓰려면 다시 로그인하세요. 다른 Google 계정으로 로그인해도 됩니다.</p>
+    </section>
+
+    <section class="auth-screen" data-screen="error" hidden>
+      <div class="auth-icon red" aria-hidden="true">⚠️</div>
+      <h2 class="auth-title" id="authErrorTitle">연결 오류</h2>
+      <p class="auth-desc" id="authErrorMsg">—</p>
+      <div class="auth-btns">
+        <button id="authRetryBtn" class="accent-btn auth-btn" type="button">다시 시도</button>
+        <button id="authErrorLogout" class="ghost-btn auth-btn" type="button" hidden>로그아웃</button>
+      </div>
+    </section>
+
+    <section class="auth-screen" data-screen="setupPending" hidden>
+      <div class="auth-icon" aria-hidden="true">🔧</div>
+      <h2 class="auth-title">Firebase 연결 설정 대기 중</h2>
+      <p class="auth-desc">지금은 Google 로그인·승인 서버가 연결되지 않아 앱을 열 수 없습니다.<br>관리자가 Firebase 설정을 마치면 이 화면이 Google 로그인 화면으로 바뀝니다.</p>
+      <details class="auth-setup-details">
+        <summary>관리자용 설정 안내</summary>
+        <ol>
+          <li><code>work/bpm_src/firebase_config.js</code> 의 <code>FIREBASE_CONFIG</code> 6개 값(apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId)을 채웁니다.</li>
+          <li>Firebase 콘솔에서 <strong>Authentication → Google 로그인 사용 설정</strong>, <strong>Firestore Database 생성</strong>을 켭니다.</li>
+          <li><code>work/bpm_src/firestore.rules</code> 를 Firestore 규칙 탭에 게시합니다.</li>
+        </ol>
+      </details>
+    </section>
+
+  </div>
+  <div class="auth-footer">BPM 트리플 믹서 · A·B 원곡 + C 변환 BPM</div>
+</div>
+
+<!-- ======================= 내 계정 ======================= -->
+<dialog id="accountDialog" class="dialog account-dialog">
+  <h3>👤 내 계정</h3>
+  <div class="account-info">
+    <div class="account-row"><span>이름</span><strong id="accountName">—</strong></div>
+    <div class="account-row"><span>이메일</span><strong id="accountEmail">—</strong></div>
+    <div class="account-row"><span>권한</span><strong id="accountRole">—</strong></div>
+    <div class="account-row"><span>이 기기</span><strong id="accountDevice">—</strong></div>
+  </div>
+  <p class="hint">한 계정은 한 기기에서만 사용할 수 있습니다. 다른 기기에서 로그인하면 이 기기는 자동으로 로그아웃됩니다.</p>
+  <div class="dialog-btns">
+    <button id="accountClose" class="ghost-btn" type="button">닫기</button>
+    <button id="accountLogout" class="danger-btn" type="button">로그아웃</button>
+  </div>
+</dialog>
+
+<!-- ======================= 관리자 패널 ======================= -->
+<dialog id="adminDialog" class="dialog admin-dialog" aria-labelledby="adminTitle">
+  <div class="admin-head">
+    <div class="admin-head-title">
+      <h3 id="adminTitle">🛡 관리자 패널</h3>
+      <p class="admin-summary" id="adminSummary">—</p>
+    </div>
+    <div class="admin-head-actions">
+      <button id="adminRefreshBtn" class="icon-btn" type="button" title="목록 다시 불러오기" aria-label="목록 다시 불러오기">🔄</button>
+      <button id="adminClose" class="icon-btn" type="button" title="닫기" aria-label="관리자 패널 닫기">✕</button>
+    </div>
+  </div>
+  <div class="admin-toolbar">
+    <div class="admin-tabs" role="tablist" aria-label="사용자 상태 필터">
+      <button class="admin-tab active" type="button" role="tab" data-admin-filter="all" aria-selected="true">전체 <span class="admin-tab-cnt">0</span></button>
+      <button class="admin-tab" type="button" role="tab" data-admin-filter="pending" aria-selected="false">대기중 <span class="admin-tab-cnt">0</span></button>
+      <button class="admin-tab" type="button" role="tab" data-admin-filter="approved" aria-selected="false">승인됨 <span class="admin-tab-cnt">0</span></button>
+      <button class="admin-tab" type="button" role="tab" data-admin-filter="blocked" aria-selected="false">차단됨 <span class="admin-tab-cnt">0</span></button>
+    </div>
+    <input id="adminSearch" class="admin-search" type="search" placeholder="🔍 이메일 또는 이름 검색" autocomplete="off" aria-label="이메일 또는 이름 검색">
+  </div>
+  <p id="adminMsg" class="admin-msg" hidden role="status"></p>
+  <div id="adminUserList" class="admin-list" aria-live="polite"></div>
+</dialog>
 
 <!-- ======================= 덱 템플릿 ======================= -->
 <template id="deckTemplate">
@@ -5002,10 +5343,1402 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     uiPrompt: uiPrompt
   };
 
-  init().catch(function (err) {
-    console.error(err);
-    toast('앱을 초기화하는 중 오류: ' + (err && err.message ? err.message : err), 'error', 6000);
-  });
+  /* ============================================================
+     16. v5 인증 게이트 연동
+     ------------------------------------------------------------
+     · 이전에는 여기서 init() 을 바로 실행했지만, v5부터는 auth.js 가
+       Google 로그인 → 관리자 승인 → 1기기 확인을 통과한 뒤에만
+       window.__bpmApp.boot() 를 호출한다. (통과 전에는 #appShell 이 hidden)
+     · stopAllAudio(): 다른 기기 로그인·차단·대기 전환 시 즉시 재생 정지
+     ============================================================ */
+  var bootPromise = null;
+  window.__bpmApp = {
+    boot: function () {
+      if (!bootPromise) {
+        bootPromise = init().catch(function (err) {
+          console.error(err);
+          toast('앱을 초기화하는 중 오류: ' + (err && err.message ? err.message : err), 'error', 6000);
+          throw err;
+        });
+      }
+      return bootPromise;
+    },
+    isBooted: function () { return !!bootPromise; },
+    stopAllAudio: function () {
+      try { stopTogether(); } catch (e) {}
+      try { if (rec.active) stopRecording(); } catch (e) {}
+      try { $$('audio').forEach(function (a) { try { a.pause(); } catch (e) {} }); } catch (e) {}
+      try { if (ctx && ctx.state === 'running' && typeof ctx.suspend === 'function') ctx.suspend(); } catch (e) {}
+    }
+  };
+})();
+</script>
+<!-- v5: Firebase 연결 설정(placeholder면 설정 대기 화면) + Google 로그인·승인제·1기기 제한 게이트 -->
+<script>
+/* ============================================================
+   BPM 트리플 믹서 — Firebase 연결 설정 (단일 설정 파일)
+   ------------------------------------------------------------
+   · 이 파일은 build.py 가 index.html 안에 그대로 인라인한다.
+   · FIREBASE_CONFIG 6개 값이 모두 채워져 있으면 로그인 게이트
+     (Google 로그인 → 관리자 승인 → 1계정 1기기)가 무조건 강제된다.
+   · 값이 하나라도 플레이스홀더(YOUR_...)면 앱은 메인 화면을 열지 않고
+     "Firebase 연결 설정 대기 중" 안내 화면만 보여 준다.
+   · ADMIN_EMAILS 와 같은 목록이 firestore.rules 의 adminEmails() 에도
+     build.py 가 자동으로 동기화한다. (둘 다 여기만 고치면 됨)
+   ============================================================ */
+window.BPM_AUTH_CONFIG = {
+  /* Firebase 콘솔 > 프로젝트 설정 > 내 앱 > 웹 앱(</> 아이콘) 설정 값 */
+  FIREBASE_CONFIG: {
+    apiKey: "AIzaSyBgRsWH9SvYWQ3Cb3zoW1kJ56uQqNEGWxM",
+    authDomain: "bpm-triple-mixer.firebaseapp.com",
+    projectId: "bpm-triple-mixer",
+    storageBucket: "bpm-triple-mixer.firebasestorage.app",
+    messagingSenderId: "321515013572",
+    appId: "1:321515013572:web:446a966fc4cef79ede1091"
+  },
+
+  /* 관리자 Google 이메일 목록 (소문자 비교, 여러 개면 쉼표로 추가) */
+  ADMIN_EMAILS: ['jpst83904181@gmail.com'],
+
+  /* 인증 게이트 사용 여부 — FIREBASE_CONFIG 가 채워지면 이 값과 무관하게 항상 강제된다. */
+  AUTH_ENABLED: true,
+
+  /* 불러올 Firebase JS SDK 버전 (https://www.gstatic.com/firebasejs/<버전>/...) */
+  FIREBASE_SDK_VERSION: '13.5.1'
+};
+</script>
+<script>
+/* ============================================================
+   BPM 트리플 믹서 v5 — Google 로그인 게이트 · 관리자 승인제 · 1계정 1기기 제한 · 관리자 패널
+   ------------------------------------------------------------
+   · 이 파일은 body.html 맨 끝( app.js 뒤 )에서 실행된다.
+   · 메인 앱(app.js 의 init)은 여기서 승인이 확인된 뒤에만 window.__bpmApp.boot() 로 시작한다.
+     → 로그인·승인·기기 확인을 통과하기 전에는 메인 UI(#appShell)가 숨겨져 있고 초기화도 되지 않는다.
+   · 실행 모드
+       1) firebase : firebase_config.js 의 FIREBASE_CONFIG 6개 값이 모두 채워진 "실제 빌드".
+                     Google 로그인(Firebase Auth) + Firestore 승인제가 무조건 강제된다.
+       2) mock     : FIREBASE_CONFIG 가 플레이스홀더(미연결)이고 window.__BPM_TEST_MOCK_AUTH__ 가 있을 때만.
+                     Playwright E2E·로컬 테스트용 가상 백엔드. 실제 빌드에서는 절대 켜지지 않는다.
+       3) setup    : 미연결 + 테스트 플래그 없음 → "Firebase 연결 설정 대기 중" 안내 화면만 표시.
+   · 상태 머신 (Firestore users/{uid} 문서)
+       pending(승인 대기) → approved(승인됨, 메인 앱 오픈) / blocked(차단됨)
+       onSnapshot 실시간 감시: status 변경 즉시 화면 전환 + 재생 정지,
+       activeDeviceId 가 다른 기기로 바뀌면 즉시 재생 정지 + 세션 잠금(재로그인 버튼).
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ============================================================
+     0. 유틸
+     ============================================================ */
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function cloneJSON(o) { try { return JSON.parse(JSON.stringify(o)); } catch (e) { return o; } }
+  function makeErr(code, message) { var e = new Error(message || code || 'error'); e.code = code || 'unknown'; return e; }
+
+  function tsMs(v) {
+    if (v == null) return 0;
+    if (typeof v === 'number') return v;
+    if (typeof v === 'string') { var t = Date.parse(v); return isNaN(t) ? 0 : t; }
+    if (typeof v === 'object') {
+      if (typeof v.toMillis === 'function') { try { return v.toMillis(); } catch (e) { /* fallthrough */ } }
+      if (typeof v.seconds === 'number') return v.seconds * 1000;
+      if (typeof v.getTime === 'function') { try { return v.getTime(); } catch (e) {} }
+    }
+    return 0;
+  }
+  function fmtClock(ms) {
+    if (!ms) return '';
+    var d = new Date(ms);
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+  function fmtLastSeen(v) {
+    var ms = tsMs(v);
+    if (!ms) return '—';
+    var diff = Date.now() - ms;
+    if (diff < 0) diff = 0;
+    if (diff < 60000) return '방금 전';
+    if (diff < 3600000) return Math.floor(diff / 60000) + '분 전';
+    if (diff < 86400000) return Math.floor(diff / 3600000) + '시간 전';
+    if (diff < 7 * 86400000) return Math.floor(diff / 86400000) + '일 전';
+    var d = new Date(ms);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  /* ============================================================
+     1. 설정 · 플레이스홀더 판정 · 기기 식별
+     ============================================================ */
+  var cfg = window.BPM_AUTH_CONFIG || {};
+  var FC = cfg.FIREBASE_CONFIG || {};
+  var CONFIG_KEYS = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
+  var ADMIN_EMAILS = (cfg.ADMIN_EMAILS || []).map(function (e) { return String(e || '').trim().toLowerCase(); })
+    .filter(function (e) { return e && e.indexOf('@') > 0 && e.indexOf('admin_email_here') < 0; });
+
+  function looksPlaceholder(v) {
+    v = String(v == null ? '' : v).trim();
+    if (!v) return true;
+    if (/YOUR_/i.test(v) || /ADMIN_EMAIL_HERE/i.test(v) || /^<.*>$/.test(v)) return true;
+    return false;
+  }
+  function isConfigured() {
+    for (var i = 0; i < CONFIG_KEYS.length; i++) {
+      if (looksPlaceholder(FC[CONFIG_KEYS[i]])) return false;
+    }
+    if (String(FC.appId || '').indexOf(':') < 0) return false;
+    if (String(FC.authDomain || '').indexOf('.') < 0) return false;
+    return true;
+  }
+  function isAdminEmail(email) {
+    return ADMIN_EMAILS.indexOf(String(email || '').trim().toLowerCase()) >= 0;
+  }
+
+  /* ---------- 기기 영구 ID (localStorage UUID) + 기기 라벨 ---------- */
+  var LS_DEVICE_ID = 'bpm_auth_device_id_v1';
+  var LS_DEVICE_LABEL = 'bpm_auth_device_label_v1';
+  var LS_EXPLICIT_TS = 'bpm_auth_explicit_login_ts_v1';
+
+  function uuid4() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    } catch (e) {}
+    var b = new Uint8Array(16);
+    try { window.crypto.getRandomValues(b); } catch (e) { for (var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256); }
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    var h = []; for (var j = 0; j < 16; j++) h.push((b[j] + 256).toString(16).slice(1));
+    return h[0] + h[1] + h[2] + h[3] + '-' + h[4] + h[5] + '-' + h[6] + h[7] + '-' + h[8] + h[9] + '-' + h[10] + h[11] + h[12] + h[13] + h[14] + h[15];
+  }
+  function getDeviceId() {
+    var id = '';
+    try { id = localStorage.getItem(LS_DEVICE_ID) || ''; } catch (e) {}
+    if (!id) {
+      id = 'dev_' + uuid4();
+      try { localStorage.setItem(LS_DEVICE_ID, id); } catch (e) {}
+    }
+    return id;
+  }
+  function detectDeviceLabel() {
+    var ua = (navigator.userAgent || '');
+    var os = 'PC';
+    if (/Android/i.test(ua)) os = 'Android';
+    else if (/iPhone|iPod/i.test(ua)) os = 'iPhone';
+    else if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) os = 'iPad';
+    var br = '브라우저';
+    if (/SamsungBrowser\//i.test(ua)) br = 'Samsung Internet';
+    else if (/Whale\//i.test(ua)) br = 'Whale';
+    else if (/Edg\//i.test(ua) || /EdgiOS\//i.test(ua) || /EdgA\//i.test(ua)) br = 'Edge';
+    else if (/OPR\//i.test(ua)) br = 'Opera';
+    else if (/Firefox\//i.test(ua) || /FxiOS\//i.test(ua)) br = 'Firefox';
+    else if (/Chrome\//i.test(ua) || /CriOS\//i.test(ua)) br = 'Chrome';
+    else if (/Safari\//i.test(ua)) br = 'Safari';
+    return os + ' · ' + br;
+  }
+  function getDeviceLabel() {
+    var lbl = '';
+    try { lbl = localStorage.getItem(LS_DEVICE_LABEL) || ''; } catch (e) {}
+    if (!lbl) {
+      lbl = detectDeviceLabel();
+      try { localStorage.setItem(LS_DEVICE_LABEL, lbl); } catch (e) {}
+    }
+    return lbl;
+  }
+
+  function markExplicitSignIn() {
+    try { localStorage.setItem(LS_EXPLICIT_TS, String(Date.now())); } catch (e) {}
+  }
+  function clearExplicitSignIn() {
+    try { localStorage.removeItem(LS_EXPLICIT_TS); } catch (e) {}
+  }
+  function takeExplicitSignIn() {
+    var ts = 0;
+    try { ts = Number(localStorage.getItem(LS_EXPLICIT_TS) || 0); } catch (e) {}
+    clearExplicitSignIn();
+    return !!ts && (Date.now() - ts) < 180000;   // 리다이렉트 로그인 왕복 3분 이내
+  }
+
+  var deviceId = getDeviceId();
+  var deviceLabel = getDeviceLabel();
+
+  /* ============================================================
+     2. 상태 · 화면 전환
+     ============================================================ */
+  var state = {
+    mode: '',                 // '' | 'firebase' | 'mock' | 'setup'
+    screen: 'loading',        // loading | login | pending | blocked | deviceLocked | error | setupPending | app
+    user: null,               // { uid, email, displayName, photoURL }
+    doc: null,                // users/{uid} 문서
+    status: null,
+    role: null,
+    lockedEmail: '',
+    signingIn: false,
+    storedLoginError: '',
+    lastError: null
+  };
+  var backend = null;
+  var unsubUser = null;
+  var unsubUsers = null;
+  var currentUid = null;
+  var userSubToken = 0;
+  var adminUsers = [];
+  var adminFilter = 'all';
+  var adminSearch = '';
+  var adminBusy = {};
+  var adminMsg = { text: '', tone: '' };
+  var adminLoadError = null;
+
+  function setScreen(name) {
+    state.screen = name;
+    var gate = $('#authGate');
+    if (!gate) return;
+    gate.setAttribute('data-screen', name);
+    gate.hidden = (name === 'app');
+    $$('.auth-screen', gate).forEach(function (sec) {
+      sec.hidden = sec.getAttribute('data-screen') !== name;
+    });
+  }
+  function showApp() {
+    var shell = $('#appShell');
+    if (shell) shell.hidden = false;
+    setScreen('app');
+    if (window.__bpmApp && typeof window.__bpmApp.boot === 'function') {
+      try {
+        var p = window.__bpmApp.boot();
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) { console.error(e); }
+    }
+  }
+  function hideApp() {
+    var shell = $('#appShell');
+    if (shell) shell.hidden = true;
+    var help = $('#helpDialog'); if (help && help.open) { try { help.close(); } catch (e) {} }
+    var ad = $('#adminDialog'); if (ad && ad.open) { try { ad.close(); } catch (e) {} }
+    var acd = $('#accountDialog'); if (acd && acd.open) { try { acd.close(); } catch (e) {} }
+  }
+  function stopEverything() {
+    try {
+      if (window.__bpmApp && typeof window.__bpmApp.stopAllAudio === 'function') window.__bpmApp.stopAllAudio();
+    } catch (e) {}
+    try { $$('audio').forEach(function (a) { try { a.pause(); } catch (e) {} }); } catch (e) {}
+  }
+
+  function setText(sel, text) { var el = $(sel); if (el) el.textContent = text == null ? '' : String(text); }
+  function show(el, visible) { var e = typeof el === 'string' ? $(el) : el; if (e) e.hidden = !visible; }
+
+  function showLoginError(msg) {
+    var el = $('#authLoginError');
+    if (!el) return;
+    if (msg) { el.textContent = msg; el.hidden = false; } else { el.textContent = ''; el.hidden = true; }
+  }
+  function showError(title, msg) {
+    hideApp();
+    stopEverything();
+    setText('#authErrorTitle', title || '연결 오류');
+    setText('#authErrorMsg', msg || '알 수 없는 오류가 발생했습니다.');
+    var lo = $('#authErrorLogout');
+    if (lo) lo.hidden = !state.user;
+    setScreen('error');
+  }
+
+  /* ---------- 오류 코드 → 한국어 안내 ---------- */
+  function authErrorText(err) {
+    var code = (err && err.code) || '';
+    var msg = (err && err.message) || String(err || '');
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Google 로그인 창을 닫아 로그인이 취소되었습니다.';
+    if (code === 'auth/unauthorized-domain') return '현재 주소의 도메인이 Firebase 승인 도메인에 없습니다. Firebase 콘솔 > Authentication > Settings > 승인된 도메인에 이 주소를 추가해 주세요.';
+    if (code === 'auth/operation-not-allowed') return 'Firebase 콘솔에서 Google 로그인이 아직 사용 설정되지 않았습니다. Authentication > Sign-in method > Google 을 사용 설정해 주세요.';
+    if (code === 'auth/network-request-failed') return '네트워크에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+    if (code === 'auth/invalid-api-key' || code === 'auth/api-key-not-valid.-please-pass-a-valid-api-key.' || code === 'auth/api-key-not-valid') return 'Firebase apiKey 설정이 올바르지 않습니다. firebase_config.js 를 확인해 주세요.';
+    if (code === 'auth/account-exists-with-different-credential') return '같은 이메일의 다른 로그인 방식 계정이 있습니다. Google 계정으로 다시 시도해 주세요.';
+    if (code === 'auth/too-many-requests') return '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+    if (code === 'auth/popup-timeout' || code === 'auth/timeout') return 'Google 로그인 응답 시간이 초과되었습니다. 다시 시도해 주세요.';
+    return 'Google 로그인에 실패했습니다.' + (msg ? ' (' + msg + ')' : '');
+  }
+  function fsErrorText(err) {
+    var code = (err && err.code) || '';
+    if (code === 'permission-denied') return '승인 정보를 읽을 권한이 없습니다. Firestore 규칙(firestore.rules)이 게시되었는지 확인해 주세요.';
+    if (code === 'unavailable' || code === 'failed-precondition' || code === 'deadline-exceeded' || code === 'cancelled' || code === 'auth/network-request-failed') return '서버에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+    if (code === 'not-found') return '승인 정보를 찾을 수 없습니다.';
+    if (code === 'already-exists') return '이미 등록된 계정입니다.';
+    return '승인 정보를 확인하지 못했습니다.' + (err && err.message ? ' (' + err.message + ')' : '');
+  }
+  function sdkErrorText(err) {
+    return 'Firebase SDK를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.' + (err && err.message ? ' [' + err.message + ']' : '');
+  }
+
+  /* ============================================================
+     3. 백엔드 A — 실제 Firebase (Auth + Firestore, modular SDK 동적 import)
+     ============================================================ */
+  function normalizeFirebaseUser(u) {
+    if (!u) return null;
+    return {
+      uid: u.uid, email: u.email || '', displayName: u.displayName || '',
+      photoURL: u.photoURL || '', emailVerified: !!u.emailVerified
+    };
+  }
+
+  function createFirebaseBackend() {
+    var ver = cfg.FIREBASE_SDK_VERSION || '13.5.1';
+    var base = 'https://www.gstatic.com/firebasejs/' + ver + '/';
+    var appMod = null, authMod = null, fsMod = null, app = null, auth = null, db = null;
+    var redirectError = null;
+
+    var ready = (async function () {
+      appMod = await import(base + 'firebase-app.js');
+      authMod = await import(base + 'firebase-auth.js');
+      fsMod = await import(base + 'firebase-firestore.js');
+      app = appMod.initializeApp(FC);
+      auth = authMod.getAuth(app);
+      try { auth.languageCode = 'ko'; } catch (e) {}
+      db = fsMod.getFirestore(app);
+      // 리다이렉트 로그인으로 돌아온 경우 오류(승인 도메인 등)를 잡아 둔다
+      try { await authMod.getRedirectResult(auth); } catch (e) { redirectError = e; }
+    })();
+
+    return {
+      kind: 'firebase',
+      ready: ready,
+      consumeRedirectError: function () { var e = redirectError; redirectError = null; return e; },
+      currentUser: function () { return normalizeFirebaseUser(auth && auth.currentUser); },
+      onAuthChange: function (cb) {
+        return authMod.onAuthStateChanged(auth, function (u) { cb(normalizeFirebaseUser(u)); }, function (err) { cb(null, err); });
+      },
+      signIn: async function () {
+        var provider = new authMod.GoogleAuthProvider();
+        try {
+          var res = await authMod.signInWithPopup(auth, provider);
+          return normalizeFirebaseUser(res.user);
+        } catch (err) {
+          var code = err && err.code;
+          // 팝업이 막히는 환경(일부 모바일 WebView·앱 내 브라우저) → 리다이렉트 방식으로 재시도
+          if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+            await authMod.signInWithRedirect(auth, provider);
+            return new Promise(function () {});   // 페이지가 이동했다가 돌아온다
+          }
+          throw err;
+        }
+      },
+      signOut: async function () { try { await authMod.signOut(auth); } catch (e) {} },
+      newUserDoc: function (user, devId, devLabel) {
+        var ts = fsMod.serverTimestamp();
+        var admin = isAdminEmail(user.email);
+        return {
+          uid: user.uid, email: user.email, displayName: user.displayName || (String(user.email || '').split('@')[0]), photoURL: user.photoURL || '',
+          status: admin ? 'approved' : 'pending', role: admin ? 'admin' : 'user',
+          createdAt: ts, lastLoginAt: ts, activeDeviceId: devId, activeDeviceLabel: devLabel, updatedAt: ts
+        };
+      },
+      getUserDoc: async function (uid) {
+        var snap = await fsMod.getDoc(fsMod.doc(db, 'users', uid));
+        return { exists: snap.exists(), data: snap.exists() ? snap.data() : null };
+      },
+      createUserDoc: async function (uid, data) {
+        await fsMod.setDoc(fsMod.doc(db, 'users', uid), data);
+      },
+      updateUserDoc: async function (uid, patch) {
+        await fsMod.updateDoc(fsMod.doc(db, 'users', uid), patch);
+      },
+      claimDevice: async function (uid, devId, devLabel, force) {
+        var ref = fsMod.doc(db, 'users', uid);
+        var result = await fsMod.runTransaction(db, async function (tx) {
+          var snap = await tx.get(ref);
+          if (!snap.exists()) return { exists: false, claimed: false, data: null };
+          var d = snap.data() || {};
+          var claim = !!force || d.activeDeviceId == null || d.activeDeviceId === devId;
+          var patch = { lastLoginAt: fsMod.serverTimestamp(), updatedAt: fsMod.serverTimestamp() };
+          if (claim) { patch.activeDeviceId = devId; patch.activeDeviceLabel = devLabel; }
+          tx.update(ref, patch);
+          var out = {};
+          for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) out[k] = d[k];
+          out.lastLoginAt = Date.now(); out.updatedAt = Date.now();
+          if (claim) { out.activeDeviceId = devId; out.activeDeviceLabel = devLabel; }
+          return { exists: true, claimed: claim, data: out };
+        });
+        return result;
+      },
+      subscribeUserDoc: function (uid, cb, onErr) {
+        return fsMod.onSnapshot(fsMod.doc(db, 'users', uid), function (snap) {
+          cb({ exists: snap.exists(), data: snap.exists() ? snap.data() : null, fromCache: !!(snap.metadata && snap.metadata.fromCache) });
+        }, function (err) { if (onErr) onErr(err); });
+      },
+      admin: {
+        subscribeAllUsers: function (cb, onErr) {
+          return fsMod.onSnapshot(fsMod.collection(db, 'users'), function (snap) {
+            var list = snap.docs.map(function (d) {
+              var o = {}; var raw = d.data() || {};
+              for (var k in raw) if (Object.prototype.hasOwnProperty.call(raw, k)) o[k] = raw[k];
+              if (!o.uid) o.uid = d.id;
+              return o;
+            });
+            cb(list);
+          }, function (err) { if (onErr) onErr(err); });
+        },
+        updateUser: async function (uid, patch) {
+          var data = {};
+          for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) data[k] = patch[k];
+          data.updatedAt = fsMod.serverTimestamp();
+          await fsMod.updateDoc(fsMod.doc(db, 'users', uid), data);
+        }
+      }
+    };
+  }
+
+  /* ============================================================
+     4. 백엔드 B — Mock (Playwright E2E · 로컬 테스트 전용, 미연결 빌드에서만 동작)
+        · apiBase 있음 → 테스트 HTTP 서버(여러 브라우저 컨텍스트 = 여러 기기 공유 상태)
+        · apiBase 없음 → localStorage 가상 Firestore (한 브라우저 안에서만; 기존 회귀 테스트용)
+        · 서버(또는 아래 로컬 규칙)는 firestore.rules 와 같은 규칙을 강제한다.
+     ============================================================ */
+  var SELF_EDITABLE = ['lastLoginAt', 'activeDeviceId', 'activeDeviceLabel', 'displayName', 'photoURL', 'updatedAt'];   // firestore.rules selfEditableFields() 와 정확히 일치
+  var REQUIRED_CREATE = ['uid', 'email', 'displayName', 'status', 'role', 'createdAt', 'lastLoginAt', 'activeDeviceId', 'activeDeviceLabel', 'updatedAt'];
+
+  function mockHash(s) {
+    var h = 5381; s = String(s || '');
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return 'u' + (h >>> 0).toString(36);
+  }
+  function normalizeMockAccount(a) {
+    if (typeof a === 'string') a = { email: a };
+    a = a || {};
+    var email = String(a.email || '').trim();
+    return {
+      uid: String(a.uid || ('mock_' + mockHash(email.toLowerCase()))),
+      email: email,
+      displayName: a.displayName || (email.split('@')[0] || '테스트 사용자'),
+      photoURL: a.photoURL || '',
+      emailVerified: true
+    };
+  }
+  function isAdminAuth(auth) {
+    return !!(auth && auth.emailVerified && isAdminEmail(auth.email));
+  }
+  /* firestore.rules 의 users/{uid} 규칙을 그대로 옮긴 가상 규칙 검사 (로컬 저장소 모드 + 서버가 같은 로직) */
+  function enforceRule(op, auth, args, db) {
+    function deny() { throw makeErr('permission-denied', 'Missing or insufficient permissions.'); }
+    var uid = args.uid;
+    db.users = db.users || {};
+    if (op === 'getUser') {
+      if (!(auth && auth.uid === uid) && !isAdminAuth(auth)) deny();
+      return;
+    }
+    if (op === 'createUser') {
+      var d = args.data || {};
+      if (!(auth && auth.emailVerified && auth.uid === uid)) deny();
+      if (d.uid !== uid || d.email !== auth.email) deny();
+      for (var i = 0; i < REQUIRED_CREATE.length; i++) if (!(REQUIRED_CREATE[i] in d)) deny();
+      if (['pending', 'approved', 'blocked'].indexOf(d.status) < 0) deny();
+      if (['user', 'admin'].indexOf(d.role) < 0) deny();
+      var okUser = d.status === 'pending' && d.role === 'user';
+      var okAdmin = isAdminAuth(auth) && d.status === 'approved' && d.role === 'admin';
+      if (!okUser && !okAdmin) deny();
+      if (db.users[uid]) throw makeErr('already-exists', 'Document already exists');
+      return;
+    }
+    if (op === 'updateUser') {
+      var cur = db.users[uid];
+      if (!(auth && auth.emailVerified && auth.uid === uid)) deny();
+      if (!cur) deny();
+      var p = args.patch || {};
+      for (var k in p) {
+        if (Object.prototype.hasOwnProperty.call(p, k) && SELF_EDITABLE.indexOf(k) < 0) deny();
+      }
+      if (p.status !== undefined && p.status !== cur.status) deny();
+      if (p.role !== undefined && p.role !== cur.role) deny();
+      if (p.email !== undefined && p.email !== cur.email) deny();
+      if (p.uid !== undefined && p.uid !== cur.uid) deny();
+      if (p.createdAt !== undefined) deny();
+      return;
+    }
+    if (op === 'claimDevice') {
+      var c = db.users[uid];
+      if (!(auth && auth.emailVerified && auth.uid === uid)) deny();
+      if (!c) return;   // no doc → handled by caller as exists:false
+      return;
+    }
+    if (op === 'listUsers' || op === 'adminUpdateUser') {
+      if (!isAdminAuth(auth)) deny();
+      if (op === 'adminUpdateUser') {
+        var t = db.users[uid];
+        if (!t) throw makeErr('not-found', 'Document not found');
+        var ap = args.patch || {};
+        if (uid === auth.uid) {
+          // 관리자 본인 계정은 스스로 차단/대기/권한 변경 불가
+          if (ap.status !== undefined && ap.status !== 'approved') deny();
+          if (ap.role !== undefined && ap.role !== 'admin') deny();
+          if (ap.email !== undefined && ap.email !== t.email) deny();
+          if (ap.createdAt !== undefined) deny();
+        }
+        if (ap.status !== undefined && ['pending', 'approved', 'blocked'].indexOf(ap.status) < 0) deny();
+        if (ap.role !== undefined && ['user', 'admin'].indexOf(ap.role) < 0) deny();
+      }
+      return;
+    }
+    deny();
+  }
+  function runMockOp(op, auth, args, db) {
+    args = args || {};
+    var uid = args.uid;
+    db.users = db.users || {};
+    enforceRule(op, auth, args, db);
+    var now = Date.now();
+    if (op === 'getUser') {
+      var d = db.users[uid];
+      return { exists: !!d, data: d ? cloneJSON(d) : null };
+    }
+    if (op === 'createUser') {
+      var nd = cloneJSON(args.data || {});
+      ['createdAt', 'lastLoginAt', 'updatedAt'].forEach(function (k) {
+        if (nd[k] && typeof nd[k] === 'object') nd[k] = now;
+      });
+      db.users[uid] = nd;
+      return { ok: true };
+    }
+    if (op === 'updateUser') {
+      var cur = db.users[uid];
+      var p = cloneJSON(args.patch || {});
+      for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) cur[k] = p[k];
+      cur.updatedAt = now;
+      return { ok: true };
+    }
+    if (op === 'claimDevice') {
+      var c = db.users[uid];
+      if (!c) return { exists: false, claimed: false, data: null };
+      var claim = args.force === true || c.activeDeviceId == null || c.activeDeviceId === args.deviceId;
+      c.lastLoginAt = now; c.updatedAt = now;
+      if (claim) { c.activeDeviceId = args.deviceId; c.activeDeviceLabel = args.label; }
+      return { exists: true, claimed: claim, data: cloneJSON(c) };
+    }
+    if (op === 'listUsers') {
+      return { users: Object.keys(db.users).map(function (id) { return cloneJSON(db.users[id]); }) };
+    }
+    if (op === 'adminUpdateUser') {
+      var t = db.users[uid];
+      var ap = cloneJSON(args.patch || {});
+      for (var kk in ap) if (Object.prototype.hasOwnProperty.call(ap, kk)) t[kk] = ap[kk];
+      t.updatedAt = now;
+      return { ok: true };
+    }
+    throw makeErr('invalid-argument', 'unknown op ' + op);
+  }
+
+  function createMockBackend(mockCfg) {
+    mockCfg = mockCfg || {};
+    var apiBase = mockCfg.apiBase ? String(mockCfg.apiBase).replace(/\/+$/, '') : '';
+    var LS_USER = 'bpm_mock_auth_user_v1';
+    var LS_DB = 'bpm_mock_fs_v1';
+    var authUser = null;
+    var authListeners = [];
+    var chooserResolve = null;
+
+    function accounts() {
+      var live = window.__BPM_TEST_MOCK_AUTH__ || {};
+      var list = live.accounts || mockCfg.accounts || [];
+      return list.map(normalizeMockAccount).filter(function (a) { return !!a.email; });
+    }
+    function findAccount(pick) {
+      var list = accounts();
+      if (pick && typeof pick === 'object') pick = pick.email || pick.uid || '';
+      pick = String(pick || '').trim();
+      if (!pick) return null;
+      var low = pick.toLowerCase();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].email.toLowerCase() === low || list[i].uid === pick) return list[i];
+      }
+      if (low.indexOf('@') > 0) return normalizeMockAccount({ email: pick });   // 목록에 없으면 이메일로 즉석 계정
+      return null;
+    }
+    function currentPick() {
+      var live = window.__BPM_TEST_MOCK_AUTH__ || {};
+      return live.pick || mockCfg.pick || '';
+    }
+    function authCtx() {
+      if (!authUser) return null;
+      return { uid: authUser.uid, email: authUser.email, emailVerified: true };
+    }
+    function notifyAuth() {
+      var snap = authUser ? cloneJSON(authUser) : null;
+      authListeners.slice().forEach(function (cb) { try { cb(snap); } catch (e) { console.error(e); } });
+    }
+    function saveStoredUser(u) { try { localStorage.setItem(LS_USER, JSON.stringify(u)); } catch (e) {} }
+    function loadStoredUser() {
+      try { var s = localStorage.getItem(LS_USER); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+    }
+    function clearStoredUser() { try { localStorage.removeItem(LS_USER); } catch (e) {} }
+
+    /* ---------- 가상 Firestore 저장소 어댑터 ---------- */
+    function localDbRead() {
+      try { var s = localStorage.getItem(LS_DB); var o = s ? JSON.parse(s) : null; if (!o || typeof o !== 'object') o = {}; o.users = o.users || {}; return o; }
+      catch (e) { return { users: {} }; }
+    }
+    function localDbWrite(db) { try { localStorage.setItem(LS_DB, JSON.stringify(db)); } catch (e) {} }
+
+    function rpc(op, args) {
+      if (!apiBase) {
+        return new Promise(function (resolve, reject) {
+          setTimeout(function () {
+            try {
+              var db = localDbRead();
+              var result = runMockOp(op, authCtx(), args || {}, db);
+              localDbWrite(db);
+              resolve(cloneJSON(result));
+            } catch (err) { reject(err); }
+          }, 10);
+        });
+      }
+      var payload = { op: op, auth: authCtx() };
+      if (args) for (var k in args) if (Object.prototype.hasOwnProperty.call(args, k)) payload[k] = args[k];
+      return fetch(apiBase + '/rpc', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (!res.ok) throw makeErr('unavailable', 'mock server HTTP ' + res.status);
+        return res.json();
+      }, function () {
+        throw makeErr('unavailable', 'mock server unreachable');
+      }).then(function (j) {
+        if (!j || !j.ok) {
+          var err = makeErr((j && j.error && j.error.code) || 'unknown', (j && j.error && j.error.message) || '요청이 거부되었습니다.');
+          throw err;
+        }
+        return j.result;
+      });
+    }
+
+    /* ---------- 스냅샷 감시: 폴링 + 변경 시에만 콜백 ---------- */
+    function makePoller(fetchFn, onData, onErr, intervalMs) {
+      var stopped = false, timer = null, lastKey = null, errored = false, inFlight = false;
+      function tick() {
+        if (stopped || inFlight) return;
+        inFlight = true;
+        Promise.resolve().then(fetchFn).then(function (res) {
+          inFlight = false;
+          if (stopped) return;
+          var key = JSON.stringify(res);
+          if (key !== lastKey) { lastKey = key; onData(res); }
+          timer = setTimeout(tick, intervalMs);
+        }, function (err) {
+          inFlight = false;
+          if (stopped) return;
+          if (!errored) { errored = true; if (onErr) onErr(err); }
+          timer = setTimeout(tick, Math.max(intervalMs, 500));
+        });
+      }
+      timer = setTimeout(tick, 0);
+      return function () { stopped = true; if (timer) clearTimeout(timer); };
+    }
+
+    /* ---------- Mock 로그인 (계정 선택) ---------- */
+    function signInAs(acct) {
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          authUser = cloneJSON(acct);
+          saveStoredUser(authUser);
+          notifyAuth();
+          resolve(cloneJSON(authUser));
+        }, 25);
+      });
+    }
+    function renderMockChooser(resolve, reject) {
+      var box = $('#mockAccounts');
+      var list = accounts();
+      if (!box) { reject(makeErr('test/no-account', 'window.__BPM_TEST_MOCK_AUTH__.pick 에 테스트 계정을 지정하세요.')); return; }
+      if (!list.length) {
+        box.hidden = false;
+        box.innerHTML = '<div class="mock-accounts-title">테스트 계정이 설정되지 않았습니다</div><div class="mock-accounts-hint">window.__BPM_TEST_MOCK_AUTH__.accounts 에 계정을 추가하세요.</div>';
+        reject(makeErr('test/no-account', 'mock accounts not configured'));
+        return;
+      }
+      box.hidden = false;
+      box.innerHTML = '<div class="mock-accounts-title">🧪 테스트 로그인 — 계정 선택</div>' +
+        list.map(function (a, i) {
+          return '<button type="button" class="mock-account-btn" data-mock-idx="' + i + '"><strong>' + esc(a.displayName) + '</strong><span>' + esc(a.email) + '</span></button>';
+        }).join('');
+      chooserResolve = function (acct) {
+        box.hidden = true; box.innerHTML = ''; chooserResolve = null;
+        signInAs(acct).then(resolve);
+      };
+      $$('.mock-account-btn', box).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var a = accounts()[Number(btn.getAttribute('data-mock-idx'))];
+          if (a && chooserResolve) chooserResolve(a);
+        });
+      });
+    }
+
+    var ready = (async function () {
+      var stored = loadStoredUser();
+      if (stored && stored.uid && stored.email) authUser = stored;
+      var live = window.__BPM_TEST_MOCK_AUTH__ || {};
+      var auto = live.autoSignIn != null ? live.autoSignIn : mockCfg.autoSignIn;
+      if (!authUser && auto) {
+        var a = findAccount(currentPick());
+        if (a) { authUser = cloneJSON(a); saveStoredUser(authUser); }
+      }
+    })();
+
+    return {
+      kind: 'mock',
+      ready: ready,
+      consumeRedirectError: function () { return null; },
+      currentUser: function () { return authUser ? cloneJSON(authUser) : null; },
+      onAuthChange: function (cb) {
+        authListeners.push(cb);
+        setTimeout(function () { cb(authUser ? cloneJSON(authUser) : null); }, 0);
+        return function () { authListeners = authListeners.filter(function (f) { return f !== cb; }); };
+      },
+      signIn: function () {
+        var pick = currentPick();
+        var acct = findAccount(pick);
+        if (acct) return signInAs(acct);
+        return new Promise(function (resolve, reject) { renderMockChooser(resolve, reject); });
+      },
+      signOut: function () {
+        return new Promise(function (resolve) {
+          setTimeout(function () {
+            authUser = null; clearStoredUser(); notifyAuth(); resolve();
+          }, 10);
+        });
+      },
+      newUserDoc: function (user, devId, devLabel) {
+        var now = Date.now();
+        var admin = isAdminEmail(user.email);
+        return {
+          uid: user.uid, email: user.email, displayName: user.displayName || (String(user.email || '').split('@')[0]), photoURL: user.photoURL || '',
+          status: admin ? 'approved' : 'pending', role: admin ? 'admin' : 'user',
+          createdAt: now, lastLoginAt: now, activeDeviceId: devId, activeDeviceLabel: devLabel, updatedAt: now
+        };
+      },
+      getUserDoc: function (uid) { return rpc('getUser', { uid: uid }); },
+      createUserDoc: function (uid, data) { return rpc('createUser', { uid: uid, data: data }); },
+      updateUserDoc: function (uid, patch) { return rpc('updateUser', { uid: uid, patch: patch }); },
+      claimDevice: function (uid, devId, devLabel, force) {
+        return rpc('claimDevice', { uid: uid, deviceId: devId, label: devLabel, force: !!force });
+      },
+      subscribeUserDoc: function (uid, cb, onErr) {
+        return makePoller(function () { return rpc('getUser', { uid: uid }); }, function (res) {
+          cb({ exists: !!(res && res.exists), data: res ? res.data : null, fromCache: false });
+        }, onErr, 180);
+      },
+      admin: {
+        subscribeAllUsers: function (cb, onErr) {
+          return makePoller(function () { return rpc('listUsers', {}); }, function (res) {
+            cb((res && res.users) || []);
+          }, onErr, 220);
+        },
+        updateUser: function (uid, patch) {
+          var p = cloneJSON(patch || {});
+          return rpc('adminUpdateUser', { uid: uid, patch: p });
+        }
+      }
+    };
+  }
+
+  /* ============================================================
+     5. 인증 상태 머신
+     ============================================================ */
+  function detachUserSub() {
+    userSubToken++;
+    if (unsubUser) { try { unsubUser(); } catch (e) {} unsubUser = null; }
+  }
+  function detachAdminSub() {
+    if (unsubUsers) { try { unsubUsers(); } catch (e) {} unsubUsers = null; }
+    adminUsers = [];
+    adminLoadError = null;
+    renderAdminBadge();
+  }
+
+  function onAuthUser(user, err) {
+    if (err) {
+      showError('로그인 상태를 확인하지 못했습니다', authErrorText(err));
+      return;
+    }
+    if (!user) {
+      detachUserSub();
+      detachAdminSub();
+      currentUid = null;
+      state.user = null; state.doc = null; state.status = null; state.role = null;
+      hideApp();
+      stopEverything();
+      state.signingIn = false;
+      setLoginBusy(false);
+      if (state.lockedEmail) {
+        setText('#authLockedEmail', state.lockedEmail);
+        setScreen('deviceLocked');
+      } else {
+        setScreen('login');
+        if (state.storedLoginError) { showLoginError(state.storedLoginError); state.storedLoginError = ''; }
+      }
+      return;
+    }
+    var explicit = takeExplicitSignIn();
+    handleSignedIn(user, explicit);
+  }
+
+  function setLoginBusy(busy) {
+    var btn = $('#authGoogleBtn');
+    if (btn) {
+      btn.disabled = !!busy;
+      var lbl = $('.google-btn-label', btn);
+      if (lbl) lbl.textContent = busy ? 'Google 로그인 창을 여는 중…' : 'Google 계정으로 로그인';
+    }
+    var rb = $('#authReloginBtn'); if (rb) rb.disabled = !!busy;
+  }
+
+  function handleSignedIn(user, explicit) {
+    if (!backend) return;
+    if (currentUid === user.uid && state.user && state.screen === 'loading' && state._handlingUid === user.uid) return;
+    state._handlingUid = user.uid;
+    currentUid = user.uid;
+    state.user = { uid: user.uid, email: user.email || '', displayName: user.displayName || '', photoURL: user.photoURL || '' };
+    state.lockedEmail = '';
+    state.signingIn = false;
+    setLoginBusy(false);
+    detachUserSub();
+    var token = userSubToken;
+    setScreen('loading');
+    updateAccountUI();
+
+    (async function () {
+      try {
+        var docRes = await backend.getUserDoc(user.uid);
+        if (!docRes.exists) {
+          var newDoc = backend.newUserDoc(user, deviceId, deviceLabel);
+          try {
+            await backend.createUserDoc(user.uid, newDoc);
+            docRes = { exists: true, data: newDoc };
+          } catch (createErr) {
+            // 이미 다른 기기/탭이 먼저 만든 경우 → 다시 읽는다
+            var again = await backend.getUserDoc(user.uid);
+            if (!again.exists) throw createErr;
+            docRes = again;
+          }
+        }
+        if (token !== userSubToken) return;
+        var claim = await backend.claimDevice(user.uid, deviceId, deviceLabel, !!explicit);
+        if (token !== userSubToken) return;
+        if (!claim || !claim.exists) {
+          var re = await backend.getUserDoc(user.uid);
+          if (token !== userSubToken) return;
+          if (!re.exists) throw makeErr('not-found', '사용자 문서를 찾을 수 없습니다.');
+          claim = { exists: true, claimed: false, data: re.data };
+        }
+        applyUserDoc(claim.data, { claimed: claim.claimed });
+        if (state.screen === 'deviceLocked') return;   // 잠금 처리됨 → 구독 중단
+        subscribeUserDoc(user.uid);
+      } catch (e) {
+        if (token !== userSubToken) return;
+        state.lastError = e;
+        if (e && e.code === 'permission-denied') {
+          showError('접근 권한 오류', fsErrorText(e) + (state.user ? ' (계정: ' + state.user.email + ')' : ''));
+        } else {
+          showError('승인 정보를 불러오지 못했습니다', fsErrorText(e));
+        }
+      }
+    })();
+  }
+
+  function subscribeUserDoc(uid) {
+    detachUserSub();
+    var token = userSubToken;
+    unsubUser = backend.subscribeUserDoc(uid, function (snap) {
+      if (token !== userSubToken || currentUid !== uid) return;
+      if (!snap.exists) {
+        // 관리자가 문서를 지운 경우 → 첫 로그인처럼 다시 등록 시도
+        var u = state.user;
+        if (u) handleSignedIn({ uid: u.uid, email: u.email, displayName: u.displayName, photoURL: u.photoURL }, true);
+        return;
+      }
+      applyUserDoc(snap.data, { fromSnapshot: true });
+    }, function (err) {
+      if (token !== userSubToken) return;
+      state.lastError = err;
+      hideApp();
+      stopEverything();
+      setText('#authErrorTitle', '승인 상태를 확인하지 못했습니다');
+      setText('#authErrorMsg', fsErrorText(err));
+      show('#authErrorLogout', !!state.user);
+      setScreen('error');
+    });
+  }
+
+  function applyUserDoc(doc, meta) {
+    if (!doc) return;
+    state.doc = doc;
+    state.status = doc.status || 'pending';
+    state.role = doc.role || 'user';
+    updateAccountUI();
+
+    if (state.status === 'blocked') {
+      hideApp(); stopEverything(); updateHeaderAuthUI();
+      setText('#authBlockedEmail', (state.user && state.user.email) || doc.email || '—');
+      setScreen('blocked');
+      return;
+    }
+    if (state.status === 'pending') {
+      hideApp(); stopEverything(); updateHeaderAuthUI();
+      setText('#authPendingEmail', (state.user && state.user.email) || doc.email || '—');
+      show('#authPendingMsg', false);
+      setScreen('pending');
+      return;
+    }
+    if (state.status === 'approved') {
+      var active = doc.activeDeviceId || '';
+      if (active && active !== deviceId) {
+        lockSession((state.user && state.user.email) || doc.email || '');
+        return;
+      }
+      if (!active) {
+        // 관리자가 '기기 초기화' 함 → 이 기기(현재 로그인된 기기)가 다시 등록한다
+        if (!state._claimingReset) {
+          state._claimingReset = true;
+          var uidAt = currentUid;
+          backend.claimDevice(uidAt, deviceId, deviceLabel, true).then(function (r) {
+            state._claimingReset = false;
+            if (currentUid === uidAt && r && r.data) applyUserDoc(r.data, { claimed: r.claimed, fromReset: true });
+          }, function () { state._claimingReset = false; });
+        }
+        return;
+      }
+      // 승인 + 내 기기가 활성 기기 → 메인 앱 오픈
+      if (state.screen !== 'app') {
+        updateHeaderAuthUI();
+        showApp();
+        updateHeaderAuthUI();
+      }
+      if (state.role === 'admin') ensureAdminSub();
+      return;
+    }
+    // 알 수 없는 상태 → 대기로 취급
+    hideApp(); stopEverything(); updateHeaderAuthUI();
+    setText('#authPendingEmail', (state.user && state.user.email) || '—');
+    setScreen('pending');
+  }
+
+  function lockSession(email) {
+    state.lockedEmail = email || '';
+    detachUserSub();
+    detachAdminSub();
+    currentUid = null;
+    state.user = null; state.doc = null; state.status = null; state.role = null;
+    hideApp();
+    stopEverything();
+    setText('#authLockedEmail', state.lockedEmail || '—');
+    setScreen('deviceLocked');
+    try { Promise.resolve(backend.signOut()).catch(function () {}); } catch (e) {}
+  }
+
+  function updateHeaderAuthUI() {
+    var isAdmin = state.role === 'admin' && state.status === 'approved';
+    var ab = $('#adminBtn');
+    if (ab) ab.hidden = !isAdmin;
+    if (isAdmin) ensureAdminSub();
+    else {
+      stopAdminSub();
+      var ad = $('#adminDialog'); if (ad && ad.open) { try { ad.close(); } catch (e) {} }
+    }
+  }
+  function updateAccountUI() {
+    var u = state.user || {};
+    setText('#accountEmail', u.email || '—');
+    setText('#accountName', u.displayName || '—');
+    setText('#accountRole', state.role === 'admin' ? '관리자' : '승인된 회원');
+    setText('#accountDevice', deviceLabel);
+    var btn = $('#accountBtn');
+    if (btn) btn.title = u.email ? ('내 계정 · ' + u.email) : '내 계정';
+  }
+
+  /* ---------- 사용자 동작 ---------- */
+  async function startSignIn() {
+    if (state.signingIn || !backend) return;
+    state.signingIn = true;
+    state.lockedEmail = '';
+    showLoginError('');
+    setLoginBusy(true);
+    markExplicitSignIn();
+    try {
+      var user = await backend.signIn();
+      if (backend.kind === 'mock') {
+        // mock 은 onAuthChange 로도 알리지만, 여기서 바로 이어 처리해 지연을 없앤다
+        state.signingIn = false;
+        setLoginBusy(false);
+        if (user) onAuthUser(user);
+      } else {
+        state.signingIn = false;
+        setLoginBusy(false);
+      }
+    } catch (err) {
+      clearExplicitSignIn();
+      state.signingIn = false;
+      setLoginBusy(false);
+      if (err && err.code === 'auth/popup-closed-by-user') {
+        showLoginError(authErrorText(err));
+      } else if (err && err.code === 'test/no-account') {
+        showLoginError(err.message || '테스트 계정이 설정되지 않았습니다.');
+      } else {
+        showLoginError(authErrorText(err));
+      }
+    }
+  }
+
+  async function doLogout() {
+    state.lockedEmail = '';
+    state.storedLoginError = '';
+    detachUserSub();
+    detachAdminSub();
+    currentUid = null;
+    state.user = null; state.doc = null; state.status = null; state.role = null;
+    hideApp();
+    stopEverything();
+    try { await backend.signOut(); } catch (e) {}
+    setScreen('login');
+  }
+
+  async function refreshUser() {
+    if (!backend || !state.user) return;
+    var btn = $('#authRefreshBtn');
+    var msg = $('#authPendingMsg');
+    if (btn) btn.disabled = true;
+    try {
+      var res = await backend.getUserDoc(state.user.uid);
+      if (res.exists) {
+        applyUserDoc(res.data, { fromRefresh: true });
+        if (state.screen === 'pending') {
+          if (msg) { msg.textContent = '확인했습니다 (' + fmtClock(Date.now()) + ') — 아직 관리자 승인을 기다리는 중입니다.'; msg.className = 'auth-msg'; msg.hidden = false; }
+        }
+      } else {
+        if (msg) { msg.textContent = '등록 정보를 찾을 수 없습니다. 로그아웃 후 다시 로그인해 주세요.'; msg.className = 'auth-msg error'; msg.hidden = false; }
+      }
+    } catch (err) {
+      if (msg) { msg.textContent = fsErrorText(err); msg.className = 'auth-msg error'; msg.hidden = false; }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function retryLast() {
+    if (!backend) { boot(); return; }
+    var u = backend.currentUser && backend.currentUser();
+    if (u) {
+      currentUid = null;
+      handleSignedIn(u, false);
+    } else {
+      setScreen('login');
+    }
+  }
+
+  /* ============================================================
+     6. 관리자 패널 (role === 'admin')
+     ============================================================ */
+  function ensureAdminSub() {
+    if (!backend || state.role !== 'admin') return;
+    if (unsubUsers) return;
+    unsubUsers = backend.admin.subscribeAllUsers(function (list) {
+      adminLoadError = null;
+      adminUsers = (list || []).slice().sort(function (a, b) {
+        var ta = tsMs(a.createdAt), tb = tsMs(b.createdAt);
+        if (ta !== tb) return tb - ta;
+        return String(a.email || '').localeCompare(String(b.email || ''));
+      });
+      renderAdminBadge();
+      renderAdminTabs();
+      if (isAdminDialogOpen()) renderAdminList();
+    }, function (err) {
+      adminLoadError = err;
+      if (isAdminDialogOpen()) renderAdminList();
+    });
+  }
+  function stopAdminSub() {
+    if (unsubUsers) { try { unsubUsers(); } catch (e) {} unsubUsers = null; }
+    adminUsers = [];
+    adminLoadError = null;
+    renderAdminBadge();
+  }
+  function countsOf(users) {
+    var c = { all: users.length, pending: 0, approved: 0, blocked: 0 };
+    users.forEach(function (u) { if (c[u.status] !== undefined) c[u.status]++; });
+    return c;
+  }
+  function renderAdminBadge() {
+    var c = countsOf(adminUsers);
+    var badge = $('#adminPendingBadge');
+    if (!badge) return;
+    if (c.pending > 0) { badge.textContent = c.pending > 99 ? '99+' : String(c.pending); badge.hidden = false; badge.title = '승인 대기 ' + c.pending + '명'; }
+    else { badge.textContent = '0'; badge.hidden = true; badge.title = ''; }
+  }
+  function isAdminDialogOpen() { var d = $('#adminDialog'); return !!(d && d.open); }
+
+  function statusLabel(s) { return s === 'approved' ? '승인됨' : (s === 'blocked' ? '차단됨' : '승인 대기'); }
+  function statusIcon(s) { return s === 'approved' ? '✅' : (s === 'blocked' ? '🚫' : '⏳'); }
+
+  function renderAdminTabs() {
+    var c = countsOf(adminUsers);
+    var tabs = $$('.admin-tab');
+    tabs.forEach(function (t) {
+      var f = t.getAttribute('data-admin-filter');
+      t.classList.toggle('active', f === adminFilter);
+      t.setAttribute('aria-selected', f === adminFilter ? 'true' : 'false');
+      var cnt = $('.admin-tab-cnt', t);
+      if (cnt) {
+        cnt.textContent = String(c[f] || 0);
+        cnt.classList.toggle('is-zero', !(c[f] > 0));
+        cnt.classList.toggle('is-pending', f === 'pending' && c.pending > 0);
+      }
+    });
+  }
+
+  function filteredAdminUsers() {
+    var q = adminSearch.trim().toLowerCase();
+    return adminUsers.filter(function (u) {
+      if (adminFilter !== 'all' && u.status !== adminFilter) return false;
+      if (!q) return true;
+      return String(u.email || '').toLowerCase().indexOf(q) >= 0 || String(u.displayName || '').toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  function renderAdminList() {
+    var box = $('#adminUserList');
+    if (!box) return;
+    if (adminLoadError) {
+      box.innerHTML = '<div class="admin-empty admin-error">⚠ ' + esc(fsErrorText(adminLoadError)) + '</div>';
+      return;
+    }
+    var list = filteredAdminUsers();
+    var c = countsOf(adminUsers);
+    var summary = $('#adminSummary');
+    if (summary) summary.textContent = '전체 ' + c.all + '명 · 대기 ' + c.pending + ' · 승인 ' + c.approved + ' · 차단 ' + c.blocked;
+    if (!list.length) {
+      var msg = adminUsers.length ? '조건에 맞는 사용자가 없습니다.' : '아직 가입 신청한 사용자가 없습니다.';
+      if (adminFilter === 'pending' && adminUsers.length && !adminSearch.trim()) msg = '승인 대기 중인 사용자가 없습니다.';
+      box.innerHTML = '<div class="admin-empty">' + esc(msg) + '</div>';
+      return;
+    }
+    var selfUid = (state.user && state.user.uid) || '';
+    box.innerHTML = list.map(function (u) {
+      var uid = u.uid || '';
+      var isSelf = uid === selfUid;
+      var st = u.status || 'pending';
+      var busy = !!adminBusy[uid];
+      var roleChip = u.role === 'admin' ? '<span class="role-chip">🛡 관리자</span>' : '';
+      var selfChip = isSelf ? '<span class="self-chip">나</span>' : '';
+      var dev = u.activeDeviceId ? (u.activeDeviceLabel || '알 수 없는 기기') : '—';
+      var devTitle = u.activeDeviceId ? ('기기 ID: ' + u.activeDeviceId) : '등록된 기기 없음';
+      var disApprove = busy || isSelf || st === 'approved';
+      var disPending = busy || isSelf || st === 'pending';
+      var disBlock = busy || isSelf || st === 'blocked';
+      var disReset = busy || isSelf || !u.activeDeviceId;
+      var tSelf = isSelf ? ' title="관리자 본인 계정은 변경할 수 없습니다"' : '';
+      return '' +
+        '<div class="admin-row status-' + esc(st) + '" data-uid="' + esc(uid) + '">' +
+          '<div class="admin-row-main">' +
+            '<div class="admin-row-top">' +
+              '<strong class="admin-row-name">' + esc(u.displayName || '(이름 없음)') + '</strong>' + roleChip + selfChip +
+              '<span class="status-badge status-' + esc(st) + '">' + statusIcon(st) + ' ' + statusLabel(st) + '</span>' +
+            '</div>' +
+            '<div class="admin-row-email">' + esc(u.email || '—') + '</div>' +
+            '<div class="admin-row-meta">' +
+              '<span>🕒 마지막 접속: ' + esc(fmtLastSeen(u.lastLoginAt)) + '</span>' +
+              '<span title="' + esc(devTitle) + '">💻 현재 기기: ' + esc(dev) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="admin-row-actions">' +
+            '<button type="button" class="mini-btn admin-act act-approve" data-admin-action="approve" data-uid="' + esc(uid) + '"' + (disApprove ? ' disabled' : '') + tSelf + '>승인</button>' +
+            '<button type="button" class="mini-btn admin-act act-pending" data-admin-action="pending" data-uid="' + esc(uid) + '"' + (disPending ? ' disabled' : '') + tSelf + '>대기</button>' +
+            '<button type="button" class="mini-btn admin-act act-block" data-admin-action="block" data-uid="' + esc(uid) + '"' + (disBlock ? ' disabled' : '') + tSelf + '>차단</button>' +
+            '<button type="button" class="mini-btn admin-act act-reset" data-admin-action="reset-device" data-uid="' + esc(uid) + '"' + (disReset ? ' disabled' : '') + tSelf + '>기기 초기화</button>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function setAdminMsg(text, tone) {
+    adminMsg = { text: text || '', tone: tone || '' };
+    var el = $('#adminMsg');
+    if (!el) return;
+    if (text) { el.textContent = text; el.className = 'admin-msg ' + (tone || ''); el.hidden = false; }
+    else { el.textContent = ''; el.className = 'admin-msg'; el.hidden = true; }
+  }
+
+  function adminActionLabel(action) {
+    return action === 'approve' ? '승인' : action === 'pending' ? '대기' : action === 'block' ? '차단' : action === 'reset-device' ? '기기 초기화' : action;
+  }
+
+  function applyLocalAdminPatch(uid, patch) {
+    adminUsers = adminUsers.map(function (u) {
+      if ((u.uid || '') !== uid) return u;
+      var n = cloneJSON(u);
+      for (var k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) n[k] = patch[k];
+      n.updatedAt = Date.now();
+      return n;
+    });
+    renderAdminBadge(); renderAdminTabs();
+    if (isAdminDialogOpen()) renderAdminList();
+  }
+
+  async function onAdminAction(uid, action) {
+    if (!backend || !uid) return;
+    var target = adminUsers.filter(function (u) { return (u.uid || '') === uid; })[0];
+    if (target && uid === (state.user && state.user.uid)) {
+      setAdminMsg('관리자 본인 계정은 변경할 수 없습니다.', 'error');
+      renderAdminList();
+      return;
+    }
+    if (adminBusy[uid]) return;
+    adminBusy[uid] = action;
+    setAdminMsg('', '');
+    renderAdminList();
+    try {
+      var patch;
+      if (action === 'approve') patch = { status: 'approved' };
+      else if (action === 'pending') patch = { status: 'pending' };
+      else if (action === 'block') patch = { status: 'blocked' };
+      else if (action === 'reset-device') patch = { activeDeviceId: null, activeDeviceLabel: '' };
+      else throw makeErr('invalid-argument', '알 수 없는 동작');
+      await backend.admin.updateUser(uid, patch);
+      applyLocalAdminPatch(uid, patch);
+      var who = (target && (target.displayName || target.email)) || '사용자';
+      setAdminMsg(who + ' → ' + adminActionLabel(action) + ' 완료', 'ok');
+    } catch (err) {
+      setAdminMsg(adminActionLabel(action) + ' 실패: ' + (err && err.code === 'permission-denied' ? '권한이 없습니다. firestore.rules 를 확인해 주세요.' : fsErrorText(err)), 'error');
+    } finally {
+      delete adminBusy[uid];
+      renderAdminList();
+    }
+  }
+
+  function openAdminDialog() {
+    if (state.role !== 'admin' || state.status !== 'approved') return;
+    var d = $('#adminDialog');
+    if (!d) return;
+    adminMsg = { text: '', tone: '' };
+    setAdminMsg('', '');
+    ensureAdminSub();
+    renderAdminTabs();
+    renderAdminList();
+    if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
+  }
+
+  /* ============================================================
+     7. UI 바인딩 · 부팅
+     ============================================================ */
+  function bindUI() {
+    var gb = $('#authGoogleBtn'); if (gb) gb.addEventListener('click', function () { startSignIn(); });
+    var rb = $('#authRefreshBtn'); if (rb) rb.addEventListener('click', function () { refreshUser(); });
+    var lp = $('#authLogoutPending'); if (lp) lp.addEventListener('click', function () { doLogout(); });
+    var lb = $('#authLogoutBlocked'); if (lb) lb.addEventListener('click', function () { doLogout(); });
+    var rl = $('#authReloginBtn'); if (rl) rl.addEventListener('click', function () { startSignIn(); });
+    var rt = $('#authRetryBtn'); if (rt) rt.addEventListener('click', function () { retryLast(); });
+    var el = $('#authErrorLogout'); if (el) el.addEventListener('click', function () { doLogout(); });
+
+    var ab = $('#adminBtn'); if (ab) ab.addEventListener('click', function () { openAdminDialog(); });
+    var aClose = $('#adminClose'); if (aClose) aClose.addEventListener('click', function () { var d = $('#adminDialog'); if (d && d.open) d.close(); });
+    var ad = $('#adminDialog');
+    if (ad) {
+      ad.addEventListener('click', function (e) { if (e.target === ad) { try { ad.close(); } catch (err) {} } });
+      ad.addEventListener('close', function () { adminMsg = { text: '', tone: '' }; });
+    }
+    $$('.admin-tab').forEach(function (t) {
+      t.addEventListener('click', function () {
+        adminFilter = t.getAttribute('data-admin-filter') || 'all';
+        renderAdminTabs(); renderAdminList();
+      });
+    });
+    var search = $('#adminSearch');
+    if (search) search.addEventListener('input', function () { adminSearch = search.value || ''; renderAdminList(); });
+    var listBox = $('#adminUserList');
+    if (listBox) listBox.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-admin-action]') : null;
+      if (!btn || btn.disabled) return;
+      onAdminAction(btn.getAttribute('data-uid'), btn.getAttribute('data-admin-action'));
+    });
+    var refreshAdmin = $('#adminRefreshBtn');
+    if (refreshAdmin) refreshAdmin.addEventListener('click', function () {
+      // 구독이 끊겼을 때 다시 붙이기
+      if (unsubUsers) { try { unsubUsers(); } catch (e) {} unsubUsers = null; }
+      adminLoadError = null; ensureAdminSub(); renderAdminList();
+    });
+
+    var acb = $('#accountBtn'); if (acb) acb.addEventListener('click', function () {
+      updateAccountUI();
+      var d = $('#accountDialog');
+      if (d && !d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
+    });
+    var accClose = $('#accountClose'); if (accClose) accClose.addEventListener('click', function () { var d = $('#accountDialog'); if (d && d.open) d.close(); });
+    var accLogout = $('#accountLogout'); if (accLogout) accLogout.addEventListener('click', function () { var d = $('#accountDialog'); if (d && d.open) d.close(); doLogout(); });
+    var acd = $('#accountDialog');
+    if (acd) acd.addEventListener('click', function (e) { if (e.target === acd) { try { acd.close(); } catch (err) {} } });
+  }
+
+  async function startMode(mode) {
+    state.mode = mode;
+    setScreen('loading');
+    try {
+      backend = (mode === 'firebase') ? createFirebaseBackend() : createMockBackend(window.__BPM_TEST_MOCK_AUTH__);
+      await backend.ready;
+    } catch (err) {
+      state.lastError = err;
+      showError('Firebase를 불러오지 못했습니다', sdkErrorText(err));
+      return;
+    }
+    // 리다이렉트 로그인 오류가 있으면 로그인 화면에 보여 줄 메시지로 보관
+    try {
+      var re = backend.consumeRedirectError && backend.consumeRedirectError();
+      if (re) state.storedLoginError = authErrorText(re);
+    } catch (e) {}
+    backend.onAuthChange(function (user, err) { onAuthUser(user, err); });
+  }
+
+  function boot() {
+    setText('#authDeviceLabel', deviceLabel);
+    try {
+      if (isConfigured()) {
+        // 실제 firebaseConfig 가 채워진 빌드 → 무조건 실제 Firebase 인증 (테스트 플래그 무시)
+        startMode('firebase');
+      } else if (window.__BPM_TEST_MOCK_AUTH__) {
+        // 미연결(플레이스홀더) 빌드 + 테스트 플래그가 있을 때만 가상 백엔드
+        startMode('mock');
+      } else {
+        state.mode = 'setup';
+        hideApp();
+        setScreen('setupPending');
+      }
+    } catch (e) {
+      console.error(e);
+      showError('초기화 오류', String(e && e.message ? e.message : e));
+    }
+  }
+
+  /* 디버그/검증용 핸들 (앱 동작에는 영향 없음) */
+  window.__bpmAuth = {
+    getState: function () {
+      return {
+        mode: state.mode, screen: state.screen, status: state.status, role: state.role,
+        uid: state.user ? state.user.uid : null, email: state.user ? state.user.email : null,
+        deviceId: deviceId, deviceLabel: deviceLabel, lockedEmail: state.lockedEmail,
+        configured: isConfigured(),
+        appBooted: !!(window.__bpmApp && window.__bpmApp.isBooted && window.__bpmApp.isBooted()),
+        doc: state.doc ? { status: state.doc.status, role: state.doc.role, activeDeviceId: state.doc.activeDeviceId, activeDeviceLabel: state.doc.activeDeviceLabel } : null
+      };
+    },
+    getDeviceId: function () { return deviceId; },
+    getDeviceLabel: function () { return deviceLabel; },
+    isConfigured: isConfigured,
+    adminEmails: function () { return ADMIN_EMAILS.slice(); },
+    signIn: startSignIn,
+    logout: doLogout,
+    refreshUser: refreshUser,
+    getUserDoc: function (uid) { return backend ? backend.getUserDoc(uid) : Promise.reject(makeErr('unavailable', 'no backend')); },
+    updateUserDoc: function (uid, patch) { return backend ? backend.updateUserDoc(uid, patch) : Promise.reject(makeErr('unavailable', 'no backend')); },
+    claimDevice: function (uid, force) { return backend ? backend.claimDevice(uid, deviceId, deviceLabel, force) : Promise.reject(makeErr('unavailable', 'no backend')); },
+    adminUpdateUser: function (uid, patch) { return backend ? backend.admin.updateUser(uid, patch) : Promise.reject(makeErr('unavailable', 'no backend')); },
+    adminUsers: function () { return cloneJSON(adminUsers); }
+  };
+
+  bindUI();
+  boot();
 })();
 </script>
 <script>
