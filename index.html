@@ -613,7 +613,8 @@ html[data-theme="light"] .toast{background:#233044; color:#f2f7fd}
 }
 
 /* ============================================================
-   v5 — 인증 게이트(Google 로그인·승인 대기·차단·1기기 잠금) · 관리자 패널 · 내 계정
+   v6 — 인증 게이트(Google 로그인·승인 대기·차단·1계정 최대 2기기) · 관리자 패널 · 내 계정
+   (v5 에서 시작됨)
    ============================================================ */
 /* -------- 헤더: 관리자 버튼 + 대기 배지 -------- */
 .admin-btn{gap:6px; white-space:nowrap; padding:0 12px}
@@ -811,6 +812,45 @@ html[data-theme="light"] .admin-act.act-reset:not(:disabled){color:#b45309}
 /* 인증 화면 한글 줄바꿈: 단어 중간에서 끊기지 않게 */
 .auth-lead,.auth-desc,.auth-title,.auth-note,.auth-msg,.auth-setup-details,.account-dialog .hint{word-break:keep-all}
 .auth-email-chip{word-break:break-word}
+
+/* ============================================================
+   v6 — 1계정 최대 2기기: deviceLimit 화면 · 관리자 패널 등록 기기 칩 · 기기별 해제 ✕
+   ============================================================ */
+.auth-device-list{list-style:none; margin:12px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; text-align:left}
+.auth-device-list li{display:flex; flex-direction:column; gap:2px; padding:10px 14px; border-radius:12px; background:#0b1424; border:1px solid #2a3c57}
+.auth-device-list li:empty{display:none}
+.auth-device-list .dl-name{font-size:14px; font-weight:800; color:#e9eff7; overflow-wrap:anywhere; word-break:keep-all}
+.auth-device-list .dl-meta{font-size:12px; color:#8ea3bd}
+.dev-count{
+  display:inline-flex; align-items:center; padding:1px 7px; border-radius:999px; background:var(--panel-3);
+  border:1px solid var(--line-2); font-size:11px; font-weight:800; color:var(--text); white-space:nowrap;
+}
+.dev-count.is-full{background:var(--soft-warn); border-color:rgba(251,191,36,.55); color:var(--warn)}
+html[data-theme="light"] .dev-count.is-full{color:#92400e}
+.dev-count.is-unlimited{background:var(--soft-a); border-color:var(--soft-a-line); color:var(--a)}
+html[data-theme="light"] .dev-count.is-unlimited{color:#1d4ed8}
+.admin-devices{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; font-size:12px; color:var(--muted)}
+.admin-devices-title{display:inline-flex; align-items:center; gap:6px; color:var(--muted-2); white-space:nowrap}
+.admin-device-list{display:flex; flex-wrap:wrap; gap:6px; min-width:0}
+.dev-chip{
+  display:inline-flex; align-items:center; gap:4px; padding:2px 3px 2px 9px; border-radius:999px; background:var(--panel-3);
+  border:1px solid var(--line-2); color:var(--text); font-size:12px; max-width:100%; min-width:0;
+}
+.dev-chip.is-current{border-color:var(--soft-b-line); background:var(--soft-b)}
+.dev-chip-name{overflow-wrap:anywhere; word-break:keep-all}
+.dev-chip-cur{font-size:10px; font-weight:800; color:var(--b); padding:0 2px; white-space:nowrap}
+html[data-theme="light"] .dev-chip-cur{color:#047857}
+.dev-chip-x{
+  min-width:30px; min-height:30px; padding:0; border:0; border-radius:999px; background:transparent; color:var(--muted);
+  font-size:12px; font-weight:800; line-height:1; display:inline-flex; align-items:center; justify-content:center;
+}
+.dev-chip-x:hover{background:var(--soft-danger); color:var(--danger)}
+.dev-chip-x:disabled{opacity:.4}
+.dev-none{color:var(--muted-2)}
+@media (max-width:640px){
+  .dev-chip-x{min-width:40px; min-height:40px}
+  .admin-devices{width:100%}
+}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -1089,7 +1129,7 @@ html[data-theme="light"] .admin-act.act-reset:not(:disabled){color:#b45309}
 
 <!-- ============================================================
      인증 게이트 (auth.js) — 승인되어 메인 앱이 열리기 전까지 표시되는 전체 화면
-     화면 전환: data-screen = loading | login | pending | blocked | deviceLocked | error | setupPending | app
+     화면 전환: data-screen = loading | login | pending | blocked | deviceLimit | deviceLocked | error | setupPending | app
      ============================================================ -->
 <div id="authGate" class="auth-gate" data-screen="loading">
   <div class="auth-wrap">
@@ -1117,7 +1157,7 @@ html[data-theme="light"] .admin-act.act-reset:not(:disabled){color:#b45309}
       </button>
       <p id="authLoginError" class="auth-msg error" hidden role="alert"></p>
       <div id="mockAccounts" class="mock-accounts" hidden></div>
-      <p class="auth-note">처음 로그인하면 가입 신청이 접수되고, 관리자가 승인한 뒤 이용할 수 있습니다.<br>한 계정은 한 기기에서만 사용할 수 있습니다.</p>
+      <p class="auth-note">처음 로그인하면 가입 신청이 접수되고, 관리자가 승인한 뒤 이용할 수 있습니다.<br>한 계정은 최대 2개 기기에서 사용할 수 있습니다(관리자 계정은 무제한).</p>
       <p class="auth-device">이 기기: <span id="authDeviceLabel">—</span></p>
     </section>
 
@@ -1145,13 +1185,27 @@ html[data-theme="light"] .admin-act.act-reset:not(:disabled){color:#b45309}
 
     <section class="auth-screen" data-screen="deviceLocked" hidden>
       <div class="auth-icon blue" aria-hidden="true">📱</div>
-      <h2 class="auth-title">다른 기기에서 로그인되었습니다</h2>
-      <p class="auth-desc">다른 기기에서 로그인되어 현재 기기가 로그아웃되었습니다.<br>한 계정은 한 기기에서만 사용할 수 있습니다.</p>
+      <h2 class="auth-title" id="authLockedTitle">이 기기의 이용이 해제되었습니다</h2>
+      <p class="auth-desc" id="authLockedDesc">관리자가 이 기기의 등록을 해제했습니다. 계속 사용하려면 이 기기에서 다시 로그인하세요.</p>
       <div class="auth-email-chip"><span aria-hidden="true">📧</span> <span id="authLockedEmail">—</span></div>
       <div class="auth-btns">
         <button id="authReloginBtn" class="accent-btn auth-btn" type="button">이 기기에서 다시 로그인</button>
       </div>
       <p class="auth-note">이 기기에서 계속 쓰려면 다시 로그인하세요. 다른 Google 계정으로 로그인해도 됩니다.</p>
+    </section>
+
+    <section class="auth-screen" data-screen="deviceLimit" hidden>
+      <div class="auth-icon amber" aria-hidden="true">🔒</div>
+      <h2 class="auth-title">이미 2개 기기에서 사용 중인 계정입니다</h2>
+      <p class="auth-desc">이 계정은 최대 2개 기기에서만 사용할 수 있습니다.<br>지금 등록된 기기:</p>
+      <ul class="auth-device-list" id="authLimitDevices"></ul>
+      <div class="auth-email-chip"><span aria-hidden="true">📧</span> <span id="authLimitEmail">—</span></div>
+      <p class="auth-note">기기를 바꾸려면 <strong>관리자에게 기기 초기화를 요청</strong>하세요.<br>관리자가 기기를 초기화하면 이 화면이 자동으로 열립니다.</p>
+      <p id="authLimitMsg" class="auth-msg" hidden role="status"></p>
+      <div class="auth-btns">
+        <button id="authLimitRefreshBtn" class="accent-btn auth-btn" type="button">🔄 다시 확인</button>
+        <button id="authLimitLogout" class="ghost-btn auth-btn" type="button">로그아웃</button>
+      </div>
     </section>
 
     <section class="auth-screen" data-screen="error" hidden>
@@ -1190,8 +1244,9 @@ html[data-theme="light"] .admin-act.act-reset:not(:disabled){color:#b45309}
     <div class="account-row"><span>이메일</span><strong id="accountEmail">—</strong></div>
     <div class="account-row"><span>권한</span><strong id="accountRole">—</strong></div>
     <div class="account-row"><span>이 기기</span><strong id="accountDevice">—</strong></div>
+    <div class="account-row"><span>등록 기기</span><strong id="accountDeviceCount">—</strong></div>
   </div>
-  <p class="hint">한 계정은 한 기기에서만 사용할 수 있습니다. 다른 기기에서 로그인하면 이 기기는 자동으로 로그아웃됩니다.</p>
+  <p class="hint">한 계정은 최대 2개 기기에서 동시에 사용할 수 있습니다(관리자 계정은 무제한). 관리자 패널에서 기기를 초기화하거나 기기별로 해제할 수 있습니다.</p>
   <div class="dialog-btns">
     <button id="accountClose" class="ghost-btn" type="button">닫기</button>
     <button id="accountLogout" class="danger-btn" type="button">로그아웃</button>
@@ -5344,12 +5399,12 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   };
 
   /* ============================================================
-     16. v5 인증 게이트 연동
+     16. v5·v6 인증 게이트 연동
      ------------------------------------------------------------
      · 이전에는 여기서 init() 을 바로 실행했지만, v5부터는 auth.js 가
-       Google 로그인 → 관리자 승인 → 1기기 확인을 통과한 뒤에만
+       Google 로그인 → 관리자 승인 → 기기 확인(1계정 최대 2기기, 관리자 무제한)을 통과한 뒤에만
        window.__bpmApp.boot() 를 호출한다. (통과 전에는 #appShell 이 hidden)
-     · stopAllAudio(): 다른 기기 로그인·차단·대기 전환 시 즉시 재생 정지
+     · stopAllAudio(): 기기 초기화/해제·차단·대기 전환 시 즉시 재생 정지
      ============================================================ */
   var bootPromise = null;
   window.__bpmApp = {
@@ -5373,14 +5428,14 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   };
 })();
 </script>
-<!-- v5: Firebase 연결 설정(placeholder면 설정 대기 화면) + Google 로그인·승인제·1기기 제한 게이트 -->
+<!-- v6: Firebase 연결 설정(placeholder면 설정 대기 화면) + Google 로그인·승인제·1계정 최대 2기기 제한 게이트 -->
 <script>
 /* ============================================================
    BPM 트리플 믹서 — Firebase 연결 설정 (단일 설정 파일)
    ------------------------------------------------------------
    · 이 파일은 build.py 가 index.html 안에 그대로 인라인한다.
    · FIREBASE_CONFIG 6개 값이 모두 채워져 있으면 로그인 게이트
-     (Google 로그인 → 관리자 승인 → 1계정 1기기)가 무조건 강제된다.
+     (Google 로그인 → 관리자 승인 → 1계정 최대 2기기)가 무조건 강제된다.
    · 값이 하나라도 플레이스홀더(YOUR_...)면 앱은 메인 화면을 열지 않고
      "Firebase 연결 설정 대기 중" 안내 화면만 보여 준다.
    · ADMIN_EMAILS 와 같은 목록이 firestore.rules 의 adminEmails() 에도
@@ -5409,7 +5464,7 @@ window.BPM_AUTH_CONFIG = {
 </script>
 <script>
 /* ============================================================
-   BPM 트리플 믹서 v5 — Google 로그인 게이트 · 관리자 승인제 · 1계정 1기기 제한 · 관리자 패널
+   BPM 트리플 믹서 v6 — Google 로그인 게이트 · 관리자 승인제 · 1계정 최대 2기기 · 관리자 패널
    ------------------------------------------------------------
    · 이 파일은 body.html 맨 끝( app.js 뒤 )에서 실행된다.
    · 메인 앱(app.js 의 init)은 여기서 승인이 확인된 뒤에만 window.__bpmApp.boot() 로 시작한다.
@@ -5422,8 +5477,15 @@ window.BPM_AUTH_CONFIG = {
        3) setup    : 미연결 + 테스트 플래그 없음 → "Firebase 연결 설정 대기 중" 안내 화면만 표시.
    · 상태 머신 (Firestore users/{uid} 문서)
        pending(승인 대기) → approved(승인됨, 메인 앱 오픈) / blocked(차단됨)
-       onSnapshot 실시간 감시: status 변경 즉시 화면 전환 + 재생 정지,
-       activeDeviceId 가 다른 기기로 바뀌면 즉시 재생 정지 + 세션 잠금(재로그인 버튼).
+       기기 등록: users/{uid}.activeDevices 맵(키 = 기기 ID, 최대 2개)
+         { "dev_<uuid>": { label, registeredAt, lastSeenAt } }
+         · 이 기기가 이미 등록돼 있으면 → 통과(lastSeenAt 갱신)
+         · 없고 등록 기기 0~1개면 → 새 슬롯에 추가 후 통과 (1/2, 2/2)
+         · 없고 이미 2개면 → deviceLimit 화면("이미 2개 기기에서 사용 중인 계정입니다")
+         · 관리자 '기기 초기화'/'기기 해제' → onSnapshot 실시간 감지:
+             - 초기화(0개) → 재확인 후 이 기기가 다시 등록(재로그인 불필요)
+             - 기기 해제(남은 기기 있음) → deviceLocked 화면(다시 로그인 버튼)
+         · v5 레거시 문서(activeDevices 없이 activeDeviceId 만 있음) → 그 기기를 첫 슬롯으로 자동 이관
    ============================================================ */
 (function () {
   'use strict';
@@ -5565,20 +5627,75 @@ window.BPM_AUTH_CONFIG = {
   var deviceId = getDeviceId();
   var deviceLabel = getDeviceLabel();
 
+  /* ---------- v6: 등록 기기(activeDevices) 정규화 ----------
+     users/{uid}.activeDevices 는 맵(키 = 기기 ID) : { "dev_...": { label, registeredAt, lastSeenAt } }
+     · 배열([{id, ...}])로 저장된 경우도 읽을 수 있게 허용
+     · v5 레거시 문서(activeDevices 없이 activeDeviceId/activeDeviceLabel 만 있음)는
+       그 기기를 첫 번째 슬롯으로 자동 인정(마이그레이션)한다. */
+  var MAX_DEVICES = 2;
+  function normalizeActiveDevices(doc) {
+    var out = [];
+    if (!doc) return out;
+    var ad = doc.activeDevices;
+    function pushEntry(id, v) {
+      v = v || {};
+      var reg = typeof v.registeredAt === 'number' ? v.registeredAt : tsMs(v.registeredAt);
+      var seen = typeof v.lastSeenAt === 'number' ? v.lastSeenAt : tsMs(v.lastSeenAt);
+      out.push({ id: String(id), label: String(v.label || '알 수 없는 기기'), registeredAt: reg || 0, lastSeenAt: seen || 0 });
+    }
+    if (ad && typeof ad === 'object' && !Array.isArray(ad)) {
+      Object.keys(ad).forEach(function (id) { if (id) pushEntry(id, ad[id]); });
+    } else if (Array.isArray(ad)) {
+      ad.forEach(function (v) { if (v && v.id) pushEntry(v.id, v); });
+    }
+    if (!out.length && doc.activeDeviceId) {
+      out.push({
+        id: String(doc.activeDeviceId),
+        label: String(doc.activeDeviceLabel || '알 수 없는 기기'),
+        registeredAt: tsMs(doc.createdAt),
+        lastSeenAt: tsMs(doc.lastLoginAt)
+      });
+    }
+    return out;
+  }
+  function deviceMapFromDoc(doc) {
+    var map = {};
+    normalizeActiveDevices(doc).forEach(function (d) {
+      map[d.id] = { label: d.label, registeredAt: d.registeredAt || 0, lastSeenAt: d.lastSeenAt || 0 };
+    });
+    return map;
+  }
+  function isDeviceInList(devices, id) {
+    return (devices || []).some(function (d) { return d.id === id; });
+  }
+  function isDeviceMap(v) {
+    return !!(v && typeof v === 'object' && !Array.isArray(v));
+  }
+  /* 관리자 계정(jpst83904181@gmail.com / role=admin)은 기기 수 무제한 (제한 검사·차단 생략) */
+  function hasUnlimitedDevices(doc) {
+    if (!doc) return false;
+    return doc.role === 'admin' || isAdminEmail(doc.email || '');
+  }
+
   /* ============================================================
      2. 상태 · 화면 전환
      ============================================================ */
   var state = {
     mode: '',                 // '' | 'firebase' | 'mock' | 'setup'
-    screen: 'loading',        // loading | login | pending | blocked | deviceLocked | error | setupPending | app
+    screen: 'loading',        // loading | login | pending | blocked | deviceLimit | deviceLocked | error | setupPending | app
     user: null,               // { uid, email, displayName, photoURL }
     doc: null,                // users/{uid} 문서
     status: null,
     role: null,
+    devices: [],              // 등록 기기 목록 [{ id, label, registeredAt, lastSeenAt }] (최대 2개)
+    deviceGranted: false,     // 이번 세션에서 이 기기가 승인되어 메인 앱을 연 적이 있는지
     lockedEmail: '',
+    lockedReason: '',         // 'removed' | 'reset'
     signingIn: false,
     storedLoginError: '',
-    lastError: null
+    lastError: null,
+    _claiming: false,
+    _handlingUid: ''
   };
   var backend = null;
   var unsubUser = null;
@@ -5726,11 +5843,14 @@ window.BPM_AUTH_CONFIG = {
       signOut: async function () { try { await authMod.signOut(auth); } catch (e) {} },
       newUserDoc: function (user, devId, devLabel) {
         var ts = fsMod.serverTimestamp();
+        var now = Date.now();
         var admin = isAdminEmail(user.email);
+        var devices = {};
+        devices[devId] = { label: devLabel, registeredAt: now, lastSeenAt: now };
         return {
           uid: user.uid, email: user.email, displayName: user.displayName || (String(user.email || '').split('@')[0]), photoURL: user.photoURL || '',
           status: admin ? 'approved' : 'pending', role: admin ? 'admin' : 'user',
-          createdAt: ts, lastLoginAt: ts, activeDeviceId: devId, activeDeviceLabel: devLabel, updatedAt: ts
+          createdAt: ts, lastLoginAt: ts, activeDeviceId: devId, activeDeviceLabel: devLabel, activeDevices: devices, updatedAt: ts
         };
       },
       getUserDoc: async function (uid) {
@@ -5743,21 +5863,47 @@ window.BPM_AUTH_CONFIG = {
       updateUserDoc: async function (uid, patch) {
         await fsMod.updateDoc(fsMod.doc(db, 'users', uid), patch);
       },
-      claimDevice: async function (uid, devId, devLabel, force) {
+      // v6: 기기 등록 트랜잭션 (1계정 최대 2기기)
+      //   · 이미 등록된 기기 → lastSeenAt 갱신 후 allowed:true
+      //   · 미등록 + 등록 기기 0~1개 → 새 슬롯 추가 후 allowed:true, added:true
+      //   · 미등록 + 이미 2개 → 쓰기 없이 allowed:false, reason:'limit'
+      //   · v5 레거시(activeDevices 없음) → activeDeviceId 를 첫 슬롯으로 이관
+      //  반환: { exists, allowed, added, reason, data }  (data.activeDevices 는 항상 정규화된 맵)
+      claimDevice: async function (uid, devId, devLabel) {
         var ref = fsMod.doc(db, 'users', uid);
         var result = await fsMod.runTransaction(db, async function (tx) {
           var snap = await tx.get(ref);
-          if (!snap.exists()) return { exists: false, claimed: false, data: null };
+          if (!snap.exists()) return { exists: false, allowed: false, added: false, reason: 'missing', data: null };
           var d = snap.data() || {};
-          var claim = !!force || d.activeDeviceId == null || d.activeDeviceId === devId;
-          var patch = { lastLoginAt: fsMod.serverTimestamp(), updatedAt: fsMod.serverTimestamp() };
-          if (claim) { patch.activeDeviceId = devId; patch.activeDeviceLabel = devLabel; }
-          tx.update(ref, patch);
+          var devices = deviceMapFromDoc(d);
+          var ids = Object.keys(devices);
+          var unlimited = hasUnlimitedDevices(d);
+          var now = Date.now();
+          var allowed = false, added = false, reason = '';
+          if (Object.prototype.hasOwnProperty.call(devices, devId)) {
+            allowed = true;
+            devices[devId] = { label: devLabel, registeredAt: (devices[devId] && devices[devId].registeredAt) || now, lastSeenAt: now };
+          } else if (unlimited || ids.length < MAX_DEVICES) {
+            allowed = true; added = true;
+            devices[devId] = { label: devLabel, registeredAt: now, lastSeenAt: now };
+          } else {
+            reason = 'limit';
+          }
           var out = {};
           for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) out[k] = d[k];
-          out.lastLoginAt = Date.now(); out.updatedAt = Date.now();
-          if (claim) { out.activeDeviceId = devId; out.activeDeviceLabel = devLabel; }
-          return { exists: true, claimed: claim, data: out };
+          out.activeDevices = devices;
+          if (allowed) {
+            tx.update(ref, {
+              activeDevices: devices,
+              activeDeviceId: devId,
+              activeDeviceLabel: devLabel,
+              lastLoginAt: fsMod.serverTimestamp(),
+              updatedAt: fsMod.serverTimestamp()
+            });
+            out.lastLoginAt = now; out.updatedAt = now;
+            out.activeDeviceId = devId; out.activeDeviceLabel = devLabel;
+          }
+          return { exists: true, allowed: allowed, added: added, reason: reason, data: out };
         });
         return result;
       },
@@ -5794,8 +5940,8 @@ window.BPM_AUTH_CONFIG = {
         · apiBase 없음 → localStorage 가상 Firestore (한 브라우저 안에서만; 기존 회귀 테스트용)
         · 서버(또는 아래 로컬 규칙)는 firestore.rules 와 같은 규칙을 강제한다.
      ============================================================ */
-  var SELF_EDITABLE = ['lastLoginAt', 'activeDeviceId', 'activeDeviceLabel', 'displayName', 'photoURL', 'updatedAt'];   // firestore.rules selfEditableFields() 와 정확히 일치
-  var REQUIRED_CREATE = ['uid', 'email', 'displayName', 'status', 'role', 'createdAt', 'lastLoginAt', 'activeDeviceId', 'activeDeviceLabel', 'updatedAt'];
+  var SELF_EDITABLE = ['lastLoginAt', 'activeDeviceId', 'activeDeviceLabel', 'activeDevices', 'displayName', 'photoURL', 'updatedAt'];   // firestore.rules selfEditableFields() 와 정확히 일치
+  var REQUIRED_CREATE = ['uid', 'email', 'displayName', 'status', 'role', 'createdAt', 'lastLoginAt', 'activeDeviceId', 'activeDeviceLabel', 'activeDevices', 'updatedAt'];
 
   function mockHash(s) {
     var h = 5381; s = String(s || '');
@@ -5833,6 +5979,10 @@ window.BPM_AUTH_CONFIG = {
       for (var i = 0; i < REQUIRED_CREATE.length; i++) if (!(REQUIRED_CREATE[i] in d)) deny();
       if (['pending', 'approved', 'blocked'].indexOf(d.status) < 0) deny();
       if (['user', 'admin'].indexOf(d.role) < 0) deny();
+      // v6: activeDevices 맵 1~2개 (firestore.rules activeDevicesCreateOk)
+      if (!isDeviceMap(d.activeDevices)) deny();
+      var createDevCnt = Object.keys(d.activeDevices).length;
+      if (createDevCnt < 1 || createDevCnt > MAX_DEVICES) deny();
       var okUser = d.status === 'pending' && d.role === 'user';
       var okAdmin = isAdminAuth(auth) && d.status === 'approved' && d.role === 'admin';
       if (!okUser && !okAdmin) deny();
@@ -5844,6 +5994,15 @@ window.BPM_AUTH_CONFIG = {
       if (!(auth && auth.emailVerified && auth.uid === uid)) deny();
       if (!cur) deny();
       var p = args.patch || {};
+      if (isAdminAuth(auth)) {
+        // 관리자 본인 문서: 상태·권한·uid·email·createdAt 유지 시 모든 필드(activeDevices 무제한) 허용
+        if (p.status !== undefined && p.status !== 'approved') deny();
+        if (p.role !== undefined && p.role !== 'admin') deny();
+        if (p.email !== undefined && p.email !== cur.email) deny();
+        if (p.uid !== undefined && p.uid !== cur.uid) deny();
+        if (p.createdAt !== undefined) deny();
+        return;
+      }
       for (var k in p) {
         if (Object.prototype.hasOwnProperty.call(p, k) && SELF_EDITABLE.indexOf(k) < 0) deny();
       }
@@ -5852,6 +6011,27 @@ window.BPM_AUTH_CONFIG = {
       if (p.email !== undefined && p.email !== cur.email) deny();
       if (p.uid !== undefined && p.uid !== cur.uid) deny();
       if (p.createdAt !== undefined) deny();
+      // v6: 일반 사용자 activeDevices 규칙 (firestore.rules activeDevicesUpdateOk) — 최대 2개
+      var next = {};
+      for (var nk in cur) if (Object.prototype.hasOwnProperty.call(cur, nk)) next[nk] = cur[nk];
+      for (var pk in p) if (Object.prototype.hasOwnProperty.call(p, pk)) next[pk] = p[pk];
+      var hadDev = Object.prototype.hasOwnProperty.call(cur, 'activeDevices');
+      var hasDev = Object.prototype.hasOwnProperty.call(next, 'activeDevices');
+      if (hadDev || hasDev) {
+        if (!hadDev) {
+          // v5 레거시 문서에 이관 기록: 맵 1~2개만
+          if (!isDeviceMap(next.activeDevices) || Object.keys(next.activeDevices).length > MAX_DEVICES) deny();
+        } else {
+          if (!hasDev || !isDeviceMap(next.activeDevices) || !isDeviceMap(cur.activeDevices)) deny();
+          if (Object.keys(next.activeDevices).length > MAX_DEVICES) deny();
+          var oldKeys = Object.keys(cur.activeDevices);
+          var newKeys = Object.keys(next.activeDevices);
+          var removed = oldKeys.filter(function (x) { return newKeys.indexOf(x) < 0; });
+          var added = newKeys.filter(function (x) { return oldKeys.indexOf(x) < 0; });
+          if (removed.length !== 0) deny();
+          if (added.length > 1) deny();
+        }
+      }
       return;
     }
     if (op === 'claimDevice') {
@@ -5907,11 +6087,28 @@ window.BPM_AUTH_CONFIG = {
     }
     if (op === 'claimDevice') {
       var c = db.users[uid];
-      if (!c) return { exists: false, claimed: false, data: null };
-      var claim = args.force === true || c.activeDeviceId == null || c.activeDeviceId === args.deviceId;
-      c.lastLoginAt = now; c.updatedAt = now;
-      if (claim) { c.activeDeviceId = args.deviceId; c.activeDeviceLabel = args.label; }
-      return { exists: true, claimed: claim, data: cloneJSON(c) };
+      if (!c) return { exists: false, allowed: false, added: false, reason: 'missing', data: null };
+      var devMap = deviceMapFromDoc(c);
+      var curIds = Object.keys(devMap);
+      var unlimitedClaim = hasUnlimitedDevices(c);
+      var allow = false, addedDev = false, why = '';
+      if (Object.prototype.hasOwnProperty.call(devMap, args.deviceId)) {
+        allow = true;
+        devMap[args.deviceId] = { label: args.label, registeredAt: devMap[args.deviceId].registeredAt || now, lastSeenAt: now };
+      } else if (unlimitedClaim || curIds.length < MAX_DEVICES) {
+        allow = true; addedDev = true;
+        devMap[args.deviceId] = { label: args.label, registeredAt: now, lastSeenAt: now };
+      } else {
+        why = 'limit';
+      }
+      if (allow) {
+        c.activeDevices = devMap;
+        c.activeDeviceId = args.deviceId; c.activeDeviceLabel = args.label;
+        c.lastLoginAt = now; c.updatedAt = now;
+      }
+      var outClaim = cloneJSON(c);
+      outClaim.activeDevices = devMap;
+      return { exists: true, allowed: allow, added: addedDev, reason: why, data: outClaim };
     }
     if (op === 'listUsers') {
       return { users: Object.keys(db.users).map(function (id) { return cloneJSON(db.users[id]); }) };
@@ -6106,17 +6303,19 @@ window.BPM_AUTH_CONFIG = {
       newUserDoc: function (user, devId, devLabel) {
         var now = Date.now();
         var admin = isAdminEmail(user.email);
+        var devices = {};
+        devices[devId] = { label: devLabel, registeredAt: now, lastSeenAt: now };
         return {
           uid: user.uid, email: user.email, displayName: user.displayName || (String(user.email || '').split('@')[0]), photoURL: user.photoURL || '',
           status: admin ? 'approved' : 'pending', role: admin ? 'admin' : 'user',
-          createdAt: now, lastLoginAt: now, activeDeviceId: devId, activeDeviceLabel: devLabel, updatedAt: now
+          createdAt: now, lastLoginAt: now, activeDeviceId: devId, activeDeviceLabel: devLabel, activeDevices: devices, updatedAt: now
         };
       },
       getUserDoc: function (uid) { return rpc('getUser', { uid: uid }); },
       createUserDoc: function (uid, data) { return rpc('createUser', { uid: uid, data: data }); },
       updateUserDoc: function (uid, patch) { return rpc('updateUser', { uid: uid, patch: patch }); },
-      claimDevice: function (uid, devId, devLabel, force) {
-        return rpc('claimDevice', { uid: uid, deviceId: devId, label: devLabel, force: !!force });
+      claimDevice: function (uid, devId, devLabel) {
+        return rpc('claimDevice', { uid: uid, deviceId: devId, label: devLabel });
       },
       subscribeUserDoc: function (uid, cb, onErr) {
         return makePoller(function () { return rpc('getUser', { uid: uid }); }, function (res) {
@@ -6161,13 +6360,15 @@ window.BPM_AUTH_CONFIG = {
       detachAdminSub();
       currentUid = null;
       state.user = null; state.doc = null; state.status = null; state.role = null;
+      state.devices = [];
+      state.deviceGranted = false;
+      state._claiming = false;
       hideApp();
       stopEverything();
       state.signingIn = false;
       setLoginBusy(false);
       if (state.lockedEmail) {
-        setText('#authLockedEmail', state.lockedEmail);
-        setScreen('deviceLocked');
+        renderLocked();
       } else {
         setScreen('login');
         if (state.storedLoginError) { showLoginError(state.storedLoginError); state.storedLoginError = ''; }
@@ -6195,6 +6396,9 @@ window.BPM_AUTH_CONFIG = {
     currentUid = user.uid;
     state.user = { uid: user.uid, email: user.email || '', displayName: user.displayName || '', photoURL: user.photoURL || '' };
     state.lockedEmail = '';
+    state.lockedReason = '';
+    state.deviceGranted = false;
+    state._claiming = false;
     state.signingIn = false;
     setLoginBusy(false);
     detachUserSub();
@@ -6218,16 +6422,18 @@ window.BPM_AUTH_CONFIG = {
           }
         }
         if (token !== userSubToken) return;
-        var claim = await backend.claimDevice(user.uid, deviceId, deviceLabel, !!explicit);
+        // v6: 기기 등록 트랜잭션 (이미 등록됐으면 lastSeenAt 갱신, 0~1개면 추가, 2개면 allowed:false)
+        var claim = await backend.claimDevice(user.uid, deviceId, deviceLabel);
         if (token !== userSubToken) return;
         if (!claim || !claim.exists) {
           var re = await backend.getUserDoc(user.uid);
           if (token !== userSubToken) return;
           if (!re.exists) throw makeErr('not-found', '사용자 문서를 찾을 수 없습니다.');
-          claim = { exists: true, claimed: false, data: re.data };
+          claim = { exists: true, allowed: false, added: false, reason: '', data: re.data };
         }
-        applyUserDoc(claim.data, { claimed: claim.claimed });
-        if (state.screen === 'deviceLocked') return;   // 잠금 처리됨 → 구독 중단
+        applyUserDoc(claim.data, { fromClaim: true, claim: claim });
+        if (state.screen === 'deviceLocked') return;   // 잠금/로그아웃 처리됨 → 구독 중단
+        // approved+통과(app) 뿐 아니라 deviceLimit(대기) 상태도 구독 유지 → 관리자 초기화/해제 시 실시간 전환
         subscribeUserDoc(user.uid);
       } catch (e) {
         if (token !== userSubToken) return;
@@ -6265,20 +6471,78 @@ window.BPM_AUTH_CONFIG = {
     });
   }
 
+  function renderDeviceListItems(el, devices) {
+    if (!el) return;
+    el.innerHTML = (devices || []).map(function (d) {
+      var meta = [];
+      if (d.registeredAt) meta.push('등록 ' + fmtDateShort(d.registeredAt));
+      if (d.lastSeenAt) meta.push('최근 접속 ' + fmtLastSeen(d.lastSeenAt));
+      return '<li data-device-id="' + esc(d.id) + '"><span class="dl-name">' + esc(d.label) + '</span>' +
+        (meta.length ? '<span class="dl-meta">' + esc(meta.join(' · ')) + '</span>' : '') + '</li>';
+    }).join('');
+  }
+  function fmtDateShort(ms) {
+    if (!ms) return '—';
+    var d = new Date(ms);
+    return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  /* v6: 2대 모두 사용 중 → 차단(deviceLimit) 화면. 로그인 상태·onSnapshot 구독은 유지한다.
+     → 관리자가 기기 초기화/해제하면 실시간으로 빈 슬롯을 감지해 자동 재확인(재등록)한다. */
+  function showDeviceLimit(doc, devices) {
+    state.deviceGranted = false;
+    hideApp();
+    stopEverything();
+    updateHeaderAuthUI();
+    setText('#authLimitEmail', (state.user && state.user.email) || doc.email || '—');
+    renderDeviceListItems($('#authLimitDevices'), devices);
+    var msg = $('#authLimitMsg');
+    if (msg) { msg.textContent = ''; msg.hidden = true; }
+    setScreen('deviceLimit');
+  }
+
+  /* v6: 슬롯(0~1개)이 열려 있는데 이 기기가 미등록일 때 자동 등록 시도 (트랜잭션) */
+  function autoClaim() {
+    if (state._claiming || !backend || !currentUid) return;
+    var uidAt = currentUid;
+    var token = userSubToken;
+    state._claiming = true;
+    backend.claimDevice(uidAt, deviceId, deviceLabel).then(function (r) {
+      state._claiming = false;
+      if (token !== userSubToken || currentUid !== uidAt) return;
+      if (r && r.exists && r.data) {
+        applyUserDoc(r.data, { fromClaim: true, claim: r });
+      }
+    }, function (err) {
+      state._claiming = false;
+      if (token !== userSubToken || currentUid !== uidAt) return;
+      state.lastError = err;
+      if (state.screen === 'loading') {
+        if (err && err.code === 'permission-denied') showError('접근 권한 오류', fsErrorText(err));
+        else showError('기기 확인에 실패했습니다', fsErrorText(err));
+      }
+    });
+  }
+
   function applyUserDoc(doc, meta) {
     if (!doc) return;
+    meta = meta || {};
     state.doc = doc;
     state.status = doc.status || 'pending';
     state.role = doc.role || 'user';
+    var devices = normalizeActiveDevices(doc);
+    state.devices = devices;
     updateAccountUI();
 
     if (state.status === 'blocked') {
+      state.deviceGranted = false;
       hideApp(); stopEverything(); updateHeaderAuthUI();
       setText('#authBlockedEmail', (state.user && state.user.email) || doc.email || '—');
       setScreen('blocked');
       return;
     }
     if (state.status === 'pending') {
+      state.deviceGranted = false;
       hideApp(); stopEverything(); updateHeaderAuthUI();
       setText('#authPendingEmail', (state.user && state.user.email) || doc.email || '—');
       show('#authPendingMsg', false);
@@ -6286,48 +6550,70 @@ window.BPM_AUTH_CONFIG = {
       return;
     }
     if (state.status === 'approved') {
-      var active = doc.activeDeviceId || '';
-      if (active && active !== deviceId) {
-        lockSession((state.user && state.user.email) || doc.email || '');
-        return;
-      }
-      if (!active) {
-        // 관리자가 '기기 초기화' 함 → 이 기기(현재 로그인된 기기)가 다시 등록한다
-        if (!state._claimingReset) {
-          state._claimingReset = true;
-          var uidAt = currentUid;
-          backend.claimDevice(uidAt, deviceId, deviceLabel, true).then(function (r) {
-            state._claimingReset = false;
-            if (currentUid === uidAt && r && r.data) applyUserDoc(r.data, { claimed: r.claimed, fromReset: true });
-          }, function () { state._claimingReset = false; });
+      var mine = isDeviceInList(devices, deviceId);
+      if (mine) {
+        // 승인 + 이 기기가 등록 기기에 포함 → 메인 앱 오픈
+        state.deviceGranted = true;
+        state._claiming = false;
+        if (state.screen !== 'app') {
+          updateHeaderAuthUI();
+          showApp();
+          updateHeaderAuthUI();
         }
+        if (state.role === 'admin') ensureAdminSub();
         return;
       }
-      // 승인 + 내 기기가 활성 기기 → 메인 앱 오픈
-      if (state.screen !== 'app') {
-        updateHeaderAuthUI();
-        showApp();
-        updateHeaderAuthUI();
+      // 이 기기가 등록 기기에 없음
+      var unlimited = hasUnlimitedDevices(doc);
+      if (!unlimited && devices.length >= MAX_DEVICES) {
+        // 이미 다른 2개 기기가 사용 중 → 차단(대기) 화면. 구독은 유지해 초기화 시 자동 복귀.
+        showDeviceLimit(doc, devices);
+        return;
       }
-      if (state.role === 'admin') ensureAdminSub();
+      if (state.deviceGranted && devices.length > 0) {
+        // 사용 중이던 이 기기가 관리자에 의해 슬롯에서 해제됨 → 잠금 화면(다시 로그인 버튼)
+        state.deviceGranted = false;
+        lockSession((state.user && state.user.email) || doc.email || '', 'removed');
+        return;
+      }
+      // 아직 등록 안 된 기기이고 빈 슬롯이 있음 (첫 로그인 / 기기 초기화 직후 / 대기 중 슬롯 열림)
+      // → 자동 등록 시도 (성공하면 다음 applyUserDoc 에서 mine=true → 앱 오픈)
+      if (state.screen !== 'app' && state.screen !== 'deviceLimit' && state.screen !== 'loading') setScreen('loading');
+      updateHeaderAuthUI();
+      autoClaim();
       return;
     }
     // 알 수 없는 상태 → 대기로 취급
+    state.deviceGranted = false;
     hideApp(); stopEverything(); updateHeaderAuthUI();
     setText('#authPendingEmail', (state.user && state.user.email) || '—');
     setScreen('pending');
   }
 
-  function lockSession(email) {
+  function renderLocked() {
+    setText('#authLockedEmail', state.lockedEmail || '—');
+    if (state.lockedReason === 'reset') {
+      setText('#authLockedTitle', '기기 등록이 초기화되었습니다');
+      setText('#authLockedDesc', '관리자가 이 계정의 기기 등록을 초기화했습니다. 계속 사용하려면 이 기기에서 다시 로그인하세요.');
+    } else {
+      setText('#authLockedTitle', '이 기기의 이용이 해제되었습니다');
+      setText('#authLockedDesc', '관리자가 이 기기의 등록을 해제했습니다. 계속 사용하려면 이 기기에서 다시 로그인하세요.');
+    }
+    setScreen('deviceLocked');
+  }
+
+  function lockSession(email, reason) {
     state.lockedEmail = email || '';
+    state.lockedReason = reason || 'removed';
+    state.deviceGranted = false;
+    state._claiming = false;
     detachUserSub();
     detachAdminSub();
     currentUid = null;
-    state.user = null; state.doc = null; state.status = null; state.role = null;
+    state.user = null; state.doc = null; state.status = null; state.role = null; state.devices = [];
     hideApp();
     stopEverything();
-    setText('#authLockedEmail', state.lockedEmail || '—');
-    setScreen('deviceLocked');
+    renderLocked();
     try { Promise.resolve(backend.signOut()).catch(function () {}); } catch (e) {}
   }
 
@@ -6347,6 +6633,15 @@ window.BPM_AUTH_CONFIG = {
     setText('#accountName', u.displayName || '—');
     setText('#accountRole', state.role === 'admin' ? '관리자' : '승인된 회원');
     setText('#accountDevice', deviceLabel);
+    var devs = state.devices || [];
+    var mineIn = isDeviceInList(devs, deviceId);
+    var names = devs.map(function (d) { return d.label + (d.id === deviceId ? ' (이 기기)' : ''); }).join(', ');
+    var cntEl = $('#accountDeviceCount');
+    if (cntEl) {
+      var cntText = state.role === 'admin' ? (devs.length + '개 · 무제한 (관리자)') : (devs.length + '/' + MAX_DEVICES);
+      cntEl.textContent = cntText + (names ? ' · ' + names : '');
+      cntEl.title = mineIn ? '이 기기가 등록 기기에 포함되어 있습니다' : '이 기기는 아직 등록되지 않았습니다';
+    }
     var btn = $('#accountBtn');
     if (btn) btn.title = u.email ? ('내 계정 · ' + u.email) : '내 계정';
   }
@@ -6386,11 +6681,14 @@ window.BPM_AUTH_CONFIG = {
 
   async function doLogout() {
     state.lockedEmail = '';
+    state.lockedReason = '';
     state.storedLoginError = '';
+    state.deviceGranted = false;
+    state._claiming = false;
     detachUserSub();
     detachAdminSub();
     currentUid = null;
-    state.user = null; state.doc = null; state.status = null; state.role = null;
+    state.user = null; state.doc = null; state.status = null; state.role = null; state.devices = [];
     hideApp();
     stopEverything();
     try { await backend.signOut(); } catch (e) {}
@@ -6401,21 +6699,28 @@ window.BPM_AUTH_CONFIG = {
     if (!backend || !state.user) return;
     var btn = $('#authRefreshBtn');
     var msg = $('#authPendingMsg');
+    var limitBtn = $('#authLimitRefreshBtn');
+    var limitMsg = $('#authLimitMsg');
     if (btn) btn.disabled = true;
+    if (limitBtn) limitBtn.disabled = true;
     try {
       var res = await backend.getUserDoc(state.user.uid);
       if (res.exists) {
         applyUserDoc(res.data, { fromRefresh: true });
         if (state.screen === 'pending') {
           if (msg) { msg.textContent = '확인했습니다 (' + fmtClock(Date.now()) + ') — 아직 관리자 승인을 기다리는 중입니다.'; msg.className = 'auth-msg'; msg.hidden = false; }
+        } else if (state.screen === 'deviceLimit') {
+          if (limitMsg) { limitMsg.textContent = '확인했습니다 (' + fmtClock(Date.now()) + ') — 아직 2개 기기가 등록되어 있어 이 기기에서는 열 수 없습니다. 관리자가 기기를 초기화하면 자동으로 열립니다.'; limitMsg.className = 'auth-msg'; limitMsg.hidden = false; }
         }
       } else {
         if (msg) { msg.textContent = '등록 정보를 찾을 수 없습니다. 로그아웃 후 다시 로그인해 주세요.'; msg.className = 'auth-msg error'; msg.hidden = false; }
       }
     } catch (err) {
-      if (msg) { msg.textContent = fsErrorText(err); msg.className = 'auth-msg error'; msg.hidden = false; }
+      if (state.screen === 'deviceLimit' && limitMsg) { limitMsg.textContent = fsErrorText(err); limitMsg.className = 'auth-msg error'; limitMsg.hidden = false; }
+      else if (msg) { msg.textContent = fsErrorText(err); msg.className = 'auth-msg error'; msg.hidden = false; }
     } finally {
       if (btn) btn.disabled = false;
+      if (limitBtn) limitBtn.disabled = false;
     }
   }
 
@@ -6524,13 +6829,24 @@ window.BPM_AUTH_CONFIG = {
       var busy = !!adminBusy[uid];
       var roleChip = u.role === 'admin' ? '<span class="role-chip">🛡 관리자</span>' : '';
       var selfChip = isSelf ? '<span class="self-chip">나</span>' : '';
-      var dev = u.activeDeviceId ? (u.activeDeviceLabel || '알 수 없는 기기') : '—';
-      var devTitle = u.activeDeviceId ? ('기기 ID: ' + u.activeDeviceId) : '등록된 기기 없음';
+      var devList = normalizeActiveDevices(u);
+      var devCount = devList.length;
+      var devChips = devList.map(function (d) {
+        var isCurrent = u.activeDeviceId === d.id;
+        var tip = '기기 ID: ' + d.id + ' · 등록 ' + fmtDateShort(d.registeredAt) + ' · 최근 접속 ' + fmtLastSeen(d.lastSeenAt);
+        return '<span class="dev-chip' + (isCurrent ? ' is-current' : '') + '" data-device-id="' + esc(d.id) + '" title="' + esc(tip) + '">' +
+          '<span class="dev-chip-name">' + esc(d.label) + '</span>' +
+          (isCurrent ? '<span class="dev-chip-cur">최근</span>' : '') +
+          '<button type="button" class="dev-chip-x" data-admin-action="remove-device" data-uid="' + esc(uid) + '" data-device-id="' + esc(d.id) + '"' + (busy ? ' disabled' : '') +
+            ' title="이 기기 해제" aria-label="' + esc(d.label + ' 기기 해제') + '">✕</button>' +
+        '</span>';
+      }).join('');
+      if (!devChips) devChips = '<span class="dev-none">등록된 기기 없음</span>';
       var disApprove = busy || isSelf || st === 'approved';
       var disPending = busy || isSelf || st === 'pending';
       var disBlock = busy || isSelf || st === 'blocked';
-      var disReset = busy || isSelf || !u.activeDeviceId;
-      var tSelf = isSelf ? ' title="관리자 본인 계정은 변경할 수 없습니다"' : '';
+      var disReset = busy || devCount === 0;
+      var tSelf = isSelf ? ' title="관리자 본인 계정의 상태는 변경할 수 없습니다"' : '';
       return '' +
         '<div class="admin-row status-' + esc(st) + '" data-uid="' + esc(uid) + '">' +
           '<div class="admin-row-main">' +
@@ -6541,14 +6857,17 @@ window.BPM_AUTH_CONFIG = {
             '<div class="admin-row-email">' + esc(u.email || '—') + '</div>' +
             '<div class="admin-row-meta">' +
               '<span>🕒 마지막 접속: ' + esc(fmtLastSeen(u.lastLoginAt)) + '</span>' +
-              '<span title="' + esc(devTitle) + '">💻 현재 기기: ' + esc(dev) + '</span>' +
+            '</div>' +
+            '<div class="admin-devices">' +
+              '<span class="admin-devices-title">💻 등록 기기 <span class="dev-count' + (u.role === 'admin' ? ' is-unlimited' : (devCount >= MAX_DEVICES ? ' is-full' : '')) + '">' + (u.role === 'admin' ? '무제한 (관리자)' : (devCount + '/' + MAX_DEVICES)) + '</span></span>' +
+              '<span class="admin-device-list">' + devChips + '</span>' +
             '</div>' +
           '</div>' +
           '<div class="admin-row-actions">' +
             '<button type="button" class="mini-btn admin-act act-approve" data-admin-action="approve" data-uid="' + esc(uid) + '"' + (disApprove ? ' disabled' : '') + tSelf + '>승인</button>' +
             '<button type="button" class="mini-btn admin-act act-pending" data-admin-action="pending" data-uid="' + esc(uid) + '"' + (disPending ? ' disabled' : '') + tSelf + '>대기</button>' +
             '<button type="button" class="mini-btn admin-act act-block" data-admin-action="block" data-uid="' + esc(uid) + '"' + (disBlock ? ' disabled' : '') + tSelf + '>차단</button>' +
-            '<button type="button" class="mini-btn admin-act act-reset" data-admin-action="reset-device" data-uid="' + esc(uid) + '"' + (disReset ? ' disabled' : '') + tSelf + '>기기 초기화</button>' +
+            '<button type="button" class="mini-btn admin-act act-reset" data-admin-action="reset-device" data-uid="' + esc(uid) + '"' + (disReset ? ' disabled' : '') + '>기기 초기화</button>' +
           '</div>' +
         '</div>';
     }).join('');
@@ -6563,7 +6882,7 @@ window.BPM_AUTH_CONFIG = {
   }
 
   function adminActionLabel(action) {
-    return action === 'approve' ? '승인' : action === 'pending' ? '대기' : action === 'block' ? '차단' : action === 'reset-device' ? '기기 초기화' : action;
+    return action === 'approve' ? '승인' : action === 'pending' ? '대기' : action === 'block' ? '차단' : action === 'reset-device' ? '기기 초기화' : action === 'remove-device' ? '기기 해제' : action;
   }
 
   function applyLocalAdminPatch(uid, patch) {
@@ -6578,11 +6897,13 @@ window.BPM_AUTH_CONFIG = {
     if (isAdminDialogOpen()) renderAdminList();
   }
 
-  async function onAdminAction(uid, action) {
+  async function onAdminAction(uid, action, deviceId) {
     if (!backend || !uid) return;
     var target = adminUsers.filter(function (u) { return (u.uid || '') === uid; })[0];
-    if (target && uid === (state.user && state.user.uid)) {
-      setAdminMsg('관리자 본인 계정은 변경할 수 없습니다.', 'error');
+    var isSelfTarget = uid === (state.user && state.user.uid);
+    // 관리자 본인 계정: 승인/대기/차단은 막고, 기기 관리(초기화·기기별 해제)는 허용
+    if (isSelfTarget && (action === 'approve' || action === 'pending' || action === 'block')) {
+      setAdminMsg('관리자 본인 계정의 상태는 변경할 수 없습니다.', 'error');
       renderAdminList();
       return;
     }
@@ -6591,16 +6912,26 @@ window.BPM_AUTH_CONFIG = {
     setAdminMsg('', '');
     renderAdminList();
     try {
-      var patch;
+      var patch; var doneLabel = adminActionLabel(action);
       if (action === 'approve') patch = { status: 'approved' };
       else if (action === 'pending') patch = { status: 'pending' };
       else if (action === 'block') patch = { status: 'blocked' };
-      else if (action === 'reset-device') patch = { activeDeviceId: null, activeDeviceLabel: '' };
+      else if (action === 'reset-device') patch = { activeDevices: {}, activeDeviceId: null, activeDeviceLabel: '' };
+      else if (action === 'remove-device') {
+        var curMap = deviceMapFromDoc(target || {});
+        if (!deviceId || !Object.prototype.hasOwnProperty.call(curMap, deviceId)) throw makeErr('not-found', '등록되지 않은 기기입니다.');
+        var removedLabel = (curMap[deviceId] && curMap[deviceId].label) || '알 수 없는 기기';
+        delete curMap[deviceId];
+        var rest = Object.keys(curMap);
+        var nextActive = (target && target.activeDeviceId && Object.prototype.hasOwnProperty.call(curMap, target.activeDeviceId)) ? target.activeDeviceId : (rest[0] || null);
+        patch = { activeDevices: curMap, activeDeviceId: nextActive, activeDeviceLabel: nextActive ? (curMap[nextActive].label || '') : '' };
+        doneLabel = '기기 해제 (' + removedLabel + ')';
+      }
       else throw makeErr('invalid-argument', '알 수 없는 동작');
       await backend.admin.updateUser(uid, patch);
       applyLocalAdminPatch(uid, patch);
       var who = (target && (target.displayName || target.email)) || '사용자';
-      setAdminMsg(who + ' → ' + adminActionLabel(action) + ' 완료', 'ok');
+      setAdminMsg(who + ' → ' + doneLabel + ' 완료', 'ok');
     } catch (err) {
       setAdminMsg(adminActionLabel(action) + ' 실패: ' + (err && err.code === 'permission-denied' ? '권한이 없습니다. firestore.rules 를 확인해 주세요.' : fsErrorText(err)), 'error');
     } finally {
@@ -6629,6 +6960,8 @@ window.BPM_AUTH_CONFIG = {
     var rb = $('#authRefreshBtn'); if (rb) rb.addEventListener('click', function () { refreshUser(); });
     var lp = $('#authLogoutPending'); if (lp) lp.addEventListener('click', function () { doLogout(); });
     var lb = $('#authLogoutBlocked'); if (lb) lb.addEventListener('click', function () { doLogout(); });
+    var lr = $('#authLimitRefreshBtn'); if (lr) lr.addEventListener('click', function () { refreshUser(); });
+    var ll = $('#authLimitLogout'); if (ll) ll.addEventListener('click', function () { doLogout(); });
     var rl = $('#authReloginBtn'); if (rl) rl.addEventListener('click', function () { startSignIn(); });
     var rt = $('#authRetryBtn'); if (rt) rt.addEventListener('click', function () { retryLast(); });
     var el = $('#authErrorLogout'); if (el) el.addEventListener('click', function () { doLogout(); });
@@ -6652,7 +6985,7 @@ window.BPM_AUTH_CONFIG = {
     if (listBox) listBox.addEventListener('click', function (e) {
       var btn = e.target && e.target.closest ? e.target.closest('[data-admin-action]') : null;
       if (!btn || btn.disabled) return;
-      onAdminAction(btn.getAttribute('data-uid'), btn.getAttribute('data-admin-action'));
+      onAdminAction(btn.getAttribute('data-uid'), btn.getAttribute('data-admin-action'), btn.getAttribute('data-device-id'));
     });
     var refreshAdmin = $('#adminRefreshBtn');
     if (refreshAdmin) refreshAdmin.addEventListener('click', function () {
@@ -6714,17 +7047,27 @@ window.BPM_AUTH_CONFIG = {
   /* 디버그/검증용 핸들 (앱 동작에는 영향 없음) */
   window.__bpmAuth = {
     getState: function () {
+      var devs = (state.devices || []).map(function (d) { return { id: d.id, label: d.label, registeredAt: d.registeredAt, lastSeenAt: d.lastSeenAt }; });
       return {
         mode: state.mode, screen: state.screen, status: state.status, role: state.role,
         uid: state.user ? state.user.uid : null, email: state.user ? state.user.email : null,
-        deviceId: deviceId, deviceLabel: deviceLabel, lockedEmail: state.lockedEmail,
+        deviceId: deviceId, deviceLabel: deviceLabel, lockedEmail: state.lockedEmail, lockedReason: state.lockedReason,
+        devices: devs, deviceCount: devs.length,
+        deviceGranted: !!state.deviceGranted,
+        unlimitedDevices: hasUnlimitedDevices(state.doc || state.user || {}),
         configured: isConfigured(),
         appBooted: !!(window.__bpmApp && window.__bpmApp.isBooted && window.__bpmApp.isBooted()),
-        doc: state.doc ? { status: state.doc.status, role: state.doc.role, activeDeviceId: state.doc.activeDeviceId, activeDeviceLabel: state.doc.activeDeviceLabel } : null
+        doc: state.doc ? {
+          status: state.doc.status, role: state.doc.role,
+          activeDeviceId: state.doc.activeDeviceId, activeDeviceLabel: state.doc.activeDeviceLabel,
+          activeDevices: cloneJSON(normalizeActiveDevices(state.doc).reduce(function (m, d) { m[d.id] = { label: d.label, registeredAt: d.registeredAt, lastSeenAt: d.lastSeenAt }; return m; }, {}))
+        } : null
       };
     },
     getDeviceId: function () { return deviceId; },
     getDeviceLabel: function () { return deviceLabel; },
+    maxDevices: function () { return MAX_DEVICES; },
+    normalizeActiveDevices: normalizeActiveDevices,
     isConfigured: isConfigured,
     adminEmails: function () { return ADMIN_EMAILS.slice(); },
     signIn: startSignIn,
@@ -6732,7 +7075,7 @@ window.BPM_AUTH_CONFIG = {
     refreshUser: refreshUser,
     getUserDoc: function (uid) { return backend ? backend.getUserDoc(uid) : Promise.reject(makeErr('unavailable', 'no backend')); },
     updateUserDoc: function (uid, patch) { return backend ? backend.updateUserDoc(uid, patch) : Promise.reject(makeErr('unavailable', 'no backend')); },
-    claimDevice: function (uid, force) { return backend ? backend.claimDevice(uid, deviceId, deviceLabel, force) : Promise.reject(makeErr('unavailable', 'no backend')); },
+    claimDevice: function (uid) { return backend ? backend.claimDevice(uid, deviceId, deviceLabel) : Promise.reject(makeErr('unavailable', 'no backend')); },
     adminUpdateUser: function (uid, patch) { return backend ? backend.admin.updateUser(uid, patch) : Promise.reject(makeErr('unavailable', 'no backend')); },
     adminUsers: function () { return cloneJSON(adminUsers); }
   };
