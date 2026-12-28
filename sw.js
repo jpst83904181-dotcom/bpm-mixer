@@ -12,8 +12,18 @@ const PRECACHE_URLS = [
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(function (cache) { return cache.addAll(PRECACHE_URLS); })
+    // HTTP 캐시에 남은 이전 버전 index.html 이 새 캐시로 복사되지 않도록 reload 로 받아 새로 저장
+    caches.delete(CACHE_NAME)
+      .then(function () { return caches.open(CACHE_NAME); })
+      .then(function (cache) {
+        return Promise.all(PRECACHE_URLS.map(function (url) {
+          var abs = new URL(url, self.registration.scope).href;
+          return fetch(new Request(abs, { cache: 'reload' })).then(function (res) {
+            if (!res || !res.ok) throw new Error('precache failed: ' + abs);
+            return cache.put(abs, res);
+          });
+        }));
+      })
       .then(function () { return self.skipWaiting(); })
   );
 });
