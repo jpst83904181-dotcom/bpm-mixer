@@ -1,7 +1,7 @@
 /* BPM 트리플 믹서 — 서비스 워커 (오프라인 캐시)
    전략: 페이지 이동(index.html)은 network-first → 오프라인 시 캐시 폴백,
    그 외 정적 파일은 stale-while-revalidate (캐시 즉시 응답 + 백그라운드 갱신). */
-const CACHE_NAME = 'bpm-mixer-cache-v7';
+const CACHE_NAME = 'bpm-mixer-cache-v8';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -38,10 +38,11 @@ self.addEventListener('fetch', function (event) {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // 페이지 이동: 네트워크 우선, 실패하면 캐시된 index.html
-  if (req.mode === 'navigate') {
+  // 페이지(index.html·루트)는 네트워크 우선(no-store) → 실패하면 캐시된 index.html
+  const isPage = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
+  if (isPage) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then(function (res) {
           if (res && res.ok) {
             const copy = res.clone();

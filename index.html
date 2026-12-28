@@ -1411,7 +1411,7 @@ html[data-theme="light"] .dev-chip-cur{color:#047857}
       <li><strong>플레이어 A · B는 원곡 전용</strong>입니다. MP3·WAV 등 원본 음악을 직접 추가해 100% 원본 속도로 재생합니다. 변환 결과는 A·B에 자동으로 들어가지 않습니다.</li>
       <li><strong>플레이어 C는 변환 BPM 전용</strong>입니다. C에는 직접 파일을 추가할 수 없고, <strong>BPM 변환 탭의 5번 “변환 &amp; C 플레이리스트로”</strong>에서 변환을 마치면 자동으로(또는 결과 카드의 “＋ C 플레이리스트에 추가” 버튼으로) C에 들어갑니다. 최상단의 <em>고급: 미세 배속 보정</em>으로 80~120%만 살짝 조정할 수 있습니다.</li>
       <li>각 플레이어에서 플레이리스트를 여러 개 만들고 이름을 바꾸고 전환할 수 있습니다(＋ / ✎ / 🗑). 업로드한 음원과 플레이리스트는 <strong>IndexedDB에 자동 저장</strong>되어 브라우저를 닫거나 새로고침해도 그대로 남아 있습니다.</li>
-      <li><strong>새로 추가한 곡은 항상 목록 맨 위(최신 우선)</strong>에 들어갑니다 — 파일 추가 · BPM 변환(C) · ＋ A/B 추가 모두 동일합니다. 곡 목록은 <strong>▲▼ 버튼 또는 드래그</strong>로 순서를 바꿀 수 있고, ✕로 삭제합니다. 트랙 반복 · 자동 다음 곡을 켜고 끌 수 있습니다.</li>
+      <li><strong>새로 추가한 곡은 항상 목록 맨 위(최신 우선)</strong>에 들어가고 목록 스크롤도 맨 위로 이동해 새 곡이 바로 보입니다 — 파일 추가 · BPM 변환(C) · ＋ A/B 추가 모두 동일합니다. 곡 목록은 <strong>▲▼ 버튼 또는 드래그</strong>로 순서를 바꿀 수 있고, ✕로 삭제합니다. 트랙 반복 · 자동 다음 곡을 켜고 끌 수 있습니다.</li>
     </ul>
     <h4>3. 체크박스(A · B · C)와 지연 동시 재생</h4>
     <ul>
@@ -2965,6 +2965,19 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     if (prev >= 0) pl.tracks.splice(prev, 1);
     pl.tracks.unshift(id);
   }
+  /* 새 곡을 맨 위에 넣은 뒤에는 스크롤도 맨 위로 되돌린다.
+     목록(.track-list)은 max-height 236px 스크롤 영역이라, 사용자가 아래를 보고 있으면
+     배열/DOM 맨 앞에 새 곡이 들어가도 화면에는 안 보여서 "맨 위로 안 간다"고 느껴진다. */
+  var pendingScrollTop = { A: false, B: false, C: false };
+  function scrollTrackListToTop(key) {
+    var ui = deckUI[key];
+    pendingScrollTop[key] = false;
+    if (!ui || !ui.trackList) return;
+    ui.trackList.scrollTop = 0;
+    /* BPM 변환 탭에 있는 동안에는 믹서 탭이 display:none 이라 scrollTop 지정이 사라진다.
+       그 경우 보류해 두었다가 믹서 탭이 다시 보일 때 맨 위로 되돌린다. */
+    if (ui.trackList.clientHeight === 0) pendingScrollTop[key] = true;
+  }
 
   async function addFilesToDeck(key, fileList) {
     if (DECK_ROLE[key] && DECK_ROLE[key].locked) {
@@ -2991,7 +3004,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     }
     var d = state.decks[key];
     if (!d.currentTrackId || !tracks.has(d.currentTrackId)) { d.currentTrackId = pl.tracks[0] || added[0]; loadCurrentTrack(key); }
-    renderDeck(key); renderStorage(); persistState();
+    renderDeck(key); scrollTrackListToTop(key); renderStorage(); persistState();
     toast(key + ' 플레이리스트 “' + pl.name + '”에 ' + added.length + '곡 추가' + (persist.mode === 'memory' ? ' (메모리 모드 — 새로고침 시 사라짐)' : ''), persist.mode === 'memory' ? 'warn' : 'ok');
     return added;
   }
@@ -3006,7 +3019,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     var d = state.decks[key];
     if (!d.currentTrackId || !tracks.has(d.currentTrackId)) { d.currentTrackId = pl.tracks[0] || id; loadCurrentTrack(key); }
     if (persist.mode === 'indexeddb') await idbPut('tracks', rec);
-    renderDeck(key); renderStorage(); persistState();
+    renderDeck(key); scrollTrackListToTop(key); renderStorage(); persistState();
     return id;
   }
   function removeTrackFromPlaylist(key, trackId) {
@@ -5120,6 +5133,9 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       t.classList.toggle('active', on); t.setAttribute('aria-selected', String(on));
     });
     $$('.tab-panel').forEach(function (p) { p.classList.toggle('active', p.id === 'tab-' + name); });
+    if (name === 'mixer') {
+      DECK_KEYS.forEach(function (k) { if (pendingScrollTop[k]) scrollTrackListToTop(k); });
+    }
     if (name === 'convert') drawWaveformSoon();
   }
   function setTheme(t) {
@@ -5445,6 +5461,15 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       return bootPromise;
     },
     isBooted: function () { return !!bootPromise; },
+    /* 새 서비스 워커 배포 시 자동 새로고침을 미뤄야 하는 작업(변환·믹스다운·녹음·재생) 중인지 */
+    isWorkBusy: function () {
+      if (conv.converting || mixdownBusy || rec.active || syncPending) return true;
+      for (var i = 0; i < DECK_KEYS.length; i++) {
+        var rt = deckRuntime[DECK_KEYS[i]];
+        if (rt && rt.audioEl && !rt.audioEl.paused && !rt.audioEl.ended) return true;
+      }
+      return false;
+    },
     stopAllAudio: function () {
       try { stopTogether(); } catch (e) {}
       try { if (rec.active) stopRecording(); } catch (e) {}
@@ -7111,10 +7136,36 @@ window.BPM_AUTH_CONFIG = {
 })();
 </script>
 <script>
-/* PWA: 서비스 워커 등록 (http/https에서만 — file://에서는 건너뜀) */
-if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
-  navigator.serviceWorker.register('./sw.js').catch(function () {});
-}
+/* PWA: 서비스 워커 등록 (http/https에서만 — file://에서는 건너뜀).
+   - sw.js 업데이트 확인은 HTTP 캐시를 건너뛰고(updateViaCache:'none'), 앱이 다시 보일 때·주기적으로 확인합니다.
+   - 새 배포가 활성화(controllerchange)되면 자동 새로고침합니다. 단, 변환·믹스다운·녹음·재생 중이면
+     작업이 끝날 때까지 미뤄서 작업을 끊지 않습니다. */
+(function () {
+  if (!('serviceWorker' in navigator) || !/^https?:/.test(location.protocol)) return;
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloading = false;
+  function appBusy() {
+    try { return !!(window.__bpmMixer && window.__bpmMixer.isWorkBusy && window.__bpmMixer.isWorkBusy()); }
+    catch (e) { return false; }
+  }
+  function reloadWhenIdle() {
+    if (reloading) return;
+    if (appBusy()) { setTimeout(reloadWhenIdle, 1500); return; }
+    reloading = true;
+    location.reload();
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (hadController) reloadWhenIdle();
+  });
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+    function checkUpdate() {
+      try { if (document.visibilityState === 'visible' && reg.update) reg.update(); } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', checkUpdate);
+    window.addEventListener('focus', checkUpdate);
+    setInterval(checkUpdate, 30 * 60 * 1000);
+  }).catch(function () {});
+})();
 </script>
 </body>
 </html>
