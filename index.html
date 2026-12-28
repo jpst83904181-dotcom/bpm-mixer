@@ -1411,7 +1411,7 @@ html[data-theme="light"] .dev-chip-cur{color:#047857}
       <li><strong>플레이어 A · B는 원곡 전용</strong>입니다. MP3·WAV 등 원본 음악을 직접 추가해 100% 원본 속도로 재생합니다. 변환 결과는 A·B에 자동으로 들어가지 않습니다.</li>
       <li><strong>플레이어 C는 변환 BPM 전용</strong>입니다. C에는 직접 파일을 추가할 수 없고, <strong>BPM 변환 탭의 5번 “변환 &amp; C 플레이리스트로”</strong>에서 변환을 마치면 자동으로(또는 결과 카드의 “＋ C 플레이리스트에 추가” 버튼으로) C에 들어갑니다. 최상단의 <em>고급: 미세 배속 보정</em>으로 80~120%만 살짝 조정할 수 있습니다.</li>
       <li>각 플레이어에서 플레이리스트를 여러 개 만들고 이름을 바꾸고 전환할 수 있습니다(＋ / ✎ / 🗑). 업로드한 음원과 플레이리스트는 <strong>IndexedDB에 자동 저장</strong>되어 브라우저를 닫거나 새로고침해도 그대로 남아 있습니다.</li>
-      <li>곡 목록은 <strong>▲▼ 버튼 또는 드래그</strong>로 순서를 바꿀 수 있고, ✕로 삭제합니다. 트랙 반복 · 자동 다음 곡을 켜고 끌 수 있습니다.</li>
+      <li><strong>새로 추가한 곡은 항상 목록 맨 위(최신 우선)</strong>에 들어갑니다 — 파일 추가 · BPM 변환(C) · ＋ A/B 추가 모두 동일합니다. 곡 목록은 <strong>▲▼ 버튼 또는 드래그</strong>로 순서를 바꿀 수 있고, ✕로 삭제합니다. 트랙 반복 · 자동 다음 곡을 켜고 끌 수 있습니다.</li>
     </ul>
     <h4>3. 체크박스(A · B · C)와 지연 동시 재생</h4>
     <ul>
@@ -2946,6 +2946,26 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     });
   }
   var AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|oga|flac|opus|webm|weba|mp4)$/i;
+
+  /* ---------- 신규 음원 최상단(최신 우선) 배치 ----------
+     플레이리스트의 표시 순서는 pl.tracks 배열 순서를 그대로 따른다.
+     새로 추가하는 모든 곡은 배열 맨 앞(index 0)에 넣어 목록 맨 위(우선 위치)에 표시한다.
+     곡 레코드에는 단조 증가 addedAt(ms)을 함께 남겨 같은 밀리초 안에 여러 곡을 추가해도
+     순서가 충돌하지 않게 한다. addedAt/order 가 없는 기존 IndexedDB 곡은 기존 배열 위치
+     그대로 아래쪽에 유지되며, 수동 순서 변경(▲▼·드래그)도 배열 순서로 저장/복원된다. */
+  var lastAddedAt = 0;
+  function nextAddedAt() {
+    var now = Date.now();
+    lastAddedAt = now > lastAddedAt ? now : lastAddedAt + 1;
+    return lastAddedAt;
+  }
+  function addTrackIdToPlaylistTop(pl, id) {
+    if (!pl || !Array.isArray(pl.tracks)) return;
+    var prev = pl.tracks.indexOf(id);
+    if (prev >= 0) pl.tracks.splice(prev, 1);
+    pl.tracks.unshift(id);
+  }
+
   async function addFilesToDeck(key, fileList) {
     if (DECK_ROLE[key] && DECK_ROLE[key].locked) {
       // C 플레이리스트는 변환된 BPM 음원 전용 — 직접 파일 추가 불가
@@ -2964,13 +2984,13 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       var duration = await probeDuration(f);
       var id = uid('trk');
       var blob = (typeof Blob !== 'undefined' && f instanceof Blob) ? f : new Blob([f], { type: f.type || 'audio/mpeg' });
-      var rec = { id: id, name: f.name || ('음원_' + id), type: f.type || 'audio/mpeg', size: blob.size || 0, duration: duration, blob: blob };
+      var rec = { id: id, name: f.name || ('음원_' + id), type: f.type || 'audio/mpeg', size: blob.size || 0, duration: duration, addedAt: nextAddedAt(), blob: blob };
       tracks.set(id, Object.assign({}, rec, { url: URL.createObjectURL(blob) }));
-      pl.tracks.push(id); added.push(id);
+      addTrackIdToPlaylistTop(pl, id); added.push(id);
       if (persist.mode === 'indexeddb') await idbPut('tracks', rec);
     }
     var d = state.decks[key];
-    if (!d.currentTrackId || !tracks.has(d.currentTrackId)) { d.currentTrackId = added[0]; loadCurrentTrack(key); }
+    if (!d.currentTrackId || !tracks.has(d.currentTrackId)) { d.currentTrackId = pl.tracks[0] || added[0]; loadCurrentTrack(key); }
     renderDeck(key); renderStorage(); persistState();
     toast(key + ' 플레이리스트 “' + pl.name + '”에 ' + added.length + '곡 추가' + (persist.mode === 'memory' ? ' (메모리 모드 — 새로고침 시 사라짐)' : ''), persist.mode === 'memory' ? 'warn' : 'ok');
     return added;
@@ -2980,11 +3000,11 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     var pl = currentPlaylist(key); if (!pl) return null;
     var id = uid('trk');
     var dur = (typeof opts.duration === 'number' && opts.duration > 0) ? opts.duration : await probeDuration(blob);
-    var rec = { id: id, name: name, type: opts.type || blob.type || 'audio/wav', size: blob.size || 0, duration: dur, blob: blob };
+    var rec = { id: id, name: name, type: opts.type || blob.type || 'audio/wav', size: blob.size || 0, duration: dur, addedAt: nextAddedAt(), blob: blob };
     tracks.set(id, Object.assign({}, rec, { url: URL.createObjectURL(blob) }));
-    pl.tracks.push(id);
+    addTrackIdToPlaylistTop(pl, id);
     var d = state.decks[key];
-    if (!d.currentTrackId || !tracks.has(d.currentTrackId)) { d.currentTrackId = id; loadCurrentTrack(key); }
+    if (!d.currentTrackId || !tracks.has(d.currentTrackId)) { d.currentTrackId = pl.tracks[0] || id; loadCurrentTrack(key); }
     if (persist.mode === 'indexeddb') await idbPut('tracks', rec);
     renderDeck(key); renderStorage(); persistState();
     return id;
@@ -4642,7 +4662,11 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       renderTrackList(k);
     });
     DECK_KEYS.forEach(markCurrent);
-    if (persist.mode === 'indexeddb') idbPut('tracks', { id: t.id, name: t.name, type: t.type, size: t.size, duration: t.duration, blob: t.blob });
+    if (persist.mode === 'indexeddb') {
+      var rec = { id: t.id, name: t.name, type: t.type, size: t.size, duration: t.duration, blob: t.blob };
+      if (typeof t.addedAt === 'number' && isFinite(t.addedAt)) rec.addedAt = t.addedAt;
+      idbPut('tracks', rec);
+    }
     persistState();
   }
   async function downloadConvMp3() {
@@ -5274,10 +5298,12 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       if (st && st.value) mergeState(st.value);
       trackRows.forEach(function (t) {
         if (!t || !t.id || !t.blob) return;
+        var addedAt = (typeof t.addedAt === 'number' && isFinite(t.addedAt)) ? t.addedAt : null;
+        if (addedAt !== null && addedAt > lastAddedAt) lastAddedAt = addedAt;
         tracks.set(t.id, {
           id: t.id, name: t.name || '음원', type: t.type || 'audio/mpeg',
           size: t.size || t.blob.size || 0, duration: (typeof t.duration === 'number' ? t.duration : null),
-          blob: t.blob, url: URL.createObjectURL(t.blob)
+          addedAt: addedAt, blob: t.blob, url: URL.createObjectURL(t.blob)
         });
       });
     } catch (e) {
