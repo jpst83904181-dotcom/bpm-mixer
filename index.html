@@ -859,6 +859,61 @@ html[data-theme="light"] .dev-chip-cur{color:#047857}
   .dev-chip-x{min-width:40px; min-height:40px}
   .admin-devices{width:100%}
 }
+
+/* ============================================================
+   v10 — BPM 변환 탭: 변환할 원본 음원 리스트 (영구 저장 · 최신 우선) + A·B 곡 가져오기 모달
+   ============================================================ */
+.conv-src{margin:8px 0 4px; border:1px solid var(--line); border-radius:12px; background:var(--panel-2); padding:8px}
+.conv-src-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px}
+.conv-src-title{font-size:12.5px; font-weight:800; color:var(--muted); display:inline-flex; align-items:center; gap:6px}
+.conv-src-count{display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:18px; padding:0 6px; border-radius:999px; background:var(--panel-3); border:1px solid var(--line-2); color:var(--text); font-size:11px; font-weight:800; font-variant-numeric:tabular-nums}
+.conv-import-btn{min-height:36px; padding:0 10px; font-size:12.5px; border-color:var(--soft-c-line); background:var(--soft-c); color:var(--c)}
+html[data-theme="light"] .conv-import-btn{color:var(--c-2)}
+.conv-import-btn:hover{filter:brightness(1.08)}
+.conv-src-list{list-style:none; margin:0; padding:0; max-height:172px; overflow-y:auto; border-radius:10px}
+.conv-src-list:empty{display:none}
+.conv-src-list[hidden]{display:none}
+.conv-src-list::-webkit-scrollbar{width:8px}
+.conv-src-list::-webkit-scrollbar-thumb{background:var(--line-2); border-radius:8px}
+.conv-src-item{display:flex; align-items:center; gap:4px; padding:2px 4px 2px 6px; border-radius:10px; border:1px solid transparent; margin-bottom:2px; transition:background .12s, border-color .12s}
+.conv-src-item:hover{background:var(--panel-3)}
+.conv-src-item.current{background:var(--soft-c); border-color:var(--soft-c-line)}
+.csrc-num{width:20px; flex:none; text-align:right; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums}
+.conv-src-item.current .csrc-num{color:var(--c); font-weight:800}
+html[data-theme="light"] .conv-src-item.current .csrc-num{color:var(--c-2)}
+.csrc-main{flex:1; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:8px; background:none; border:0; padding:8px 4px; min-height:44px; text-align:left; color:inherit; border-radius:8px; cursor:pointer}
+.csrc-name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13.5px; font-weight:600}
+.conv-src-item.current .csrc-name{font-weight:800}
+.csrc-dur{flex:none; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums}
+.csrc-del{flex:none; min-width:36px; min-height:38px; padding:0; font-size:16px; line-height:1; border-color:transparent; background:transparent; color:var(--muted)}
+.csrc-del:hover{background:var(--soft-danger); border-color:var(--danger); color:var(--danger)}
+.conv-src-empty{font-size:12.5px; color:var(--muted-2); padding:8px 6px; line-height:1.5}
+.conv-src-empty[hidden]{display:none}
+
+.conv-import-dialog{width:min(94vw, 480px)}
+.conv-import-dialog[open]{display:flex; flex-direction:column; max-height:82vh}
+.ci-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex:none}
+.ci-head h3{margin-bottom:0}
+.ci-hint{flex:none; margin:4px 0 10px}
+.conv-import-list{display:flex; flex-direction:column; gap:6px; overflow-y:auto; min-height:60px; padding-right:2px}
+.ci-group{font-size:11.5px; font-weight:800; color:var(--muted); margin:6px 2px 2px; letter-spacing:.02em}
+.ci-item{display:flex; align-items:center; gap:8px; width:100%; min-height:48px; padding:6px 10px; border-radius:11px; border:1px solid var(--line); background:var(--panel-2); color:var(--text); text-align:left; cursor:pointer}
+.ci-item:hover{background:var(--panel-3); border-color:var(--line-2)}
+.ci-deck{flex:none; width:24px; height:24px; border-radius:8px; display:grid; place-items:center; font-size:12px; font-weight:900}
+.ci-deck.ci-a{background:var(--soft-a); color:var(--a); border:1px solid var(--soft-a-line)}
+.ci-deck.ci-b{background:var(--soft-b); color:var(--b); border:1px solid var(--soft-b-line)}
+html[data-theme="light"] .ci-deck.ci-a{color:var(--a-2)}
+html[data-theme="light"] .ci-deck.ci-b{color:var(--b-2)}
+.ci-body{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
+.ci-name{font-size:13.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ci-meta{font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ci-add{flex:none; font-size:14px; font-weight:800; color:var(--c)}
+.ci-empty{font-size:13px; color:var(--muted); padding:14px 6px; text-align:center; line-height:1.6}
+@media (max-width:640px){
+  .conv-import-dialog[open]{width:94vw; max-height:80vh; padding:16px}
+  .conv-src{padding:7px}
+  .csrc-name{font-size:13px}
+}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -878,7 +933,7 @@ html[data-theme="light"] .dev-chip-cur{color:#047857}
       <h1>BPM 트리플 믹서</h1>
       <p>A·B 원곡 + C 변환 BPM 겹쳐 듣기 &amp; 구간별 BPM 변환</p>
     </div>
-    <span class="app-ver" id="appVer" title="앱 버전 v9 — 이 글자가 v9가 아니면 예전 버전이 캐시된 것이니 새로고침하세요">v9</span>
+    <span class="app-ver" id="appVer" title="앱 버전 v10 — 이 글자가 v10이 아니면 예전 버전이 캐시된 것이니 새로고침하세요">v10</span>
   </div>
   <nav class="tabs" role="tablist" aria-label="화면 전환">
     <button class="tab active" role="tab" data-tab="mixer" aria-selected="true" aria-controls="tab-mixer">🎛 트리플 믹서</button>
@@ -1065,6 +1120,15 @@ html[data-theme="light"] .dev-chip-cur{color:#047857}
           <div class="src-info" id="srcInfo">선택된 음악 없음</div>
         </div>
         <div class="dropzone wide" id="convDrop"><span class="drop-hint">여기로 음악 파일을 끌어다 놓아도 됩니다</span></div>
+        <!-- v10: 변환할 원본 음원 리스트 (IndexedDB 영구 저장 · 최신 우선, 1번 = 가장 최근 올린 원본) -->
+        <div class="conv-src" id="convSrc">
+          <div class="conv-src-head">
+            <span class="conv-src-title">📂 원본 음원 리스트 <span class="conv-src-count" id="convSrcCount">0</span></span>
+            <button id="convImportAB" class="mini-btn conv-import-btn" type="button" title="A·B 플레이리스트에 올려 둔 원곡을 이 리스트로 바로 가져오기">A·B 곡 가져오기</button>
+          </div>
+          <ul id="convSrcList" class="conv-src-list" aria-label="변환할 원본 음원 리스트 (최신 순)"></ul>
+          <div id="convSrcEmpty" class="conv-src-empty">아직 저장된 원본 음원이 없습니다. ♫ 음악 파일을 고르거나 끌어다 놓으면 자동으로 여기 맨 위에 저장됩니다.</div>
+        </div>
         <canvas id="waveCanvas" height="130" aria-label="원본 음악 파형과 구간 위치"></canvas>
         <div class="wave-legend" id="waveLegend" hidden>
           <span class="wl wl-a">■ 구간 1</span><span class="wl wl-b">■ 구간 2</span><span class="wl wl-tail">■ 이어 붙는 나머지 원곡(100%)</span>
@@ -1383,6 +1447,15 @@ html[data-theme="light"] .dev-chip-cur{color:#047857}
 </template>
 
 <!-- ======================= 대화상자 ======================= -->
+<dialog id="convImportDialog" class="dialog conv-import-dialog" aria-labelledby="convImportTitle">
+  <div class="ci-head">
+    <h3 id="convImportTitle">A·B 곡 가져오기</h3>
+    <button id="convImportClose" class="icon-btn" type="button" aria-label="닫기">✕</button>
+  </div>
+  <p class="hint ci-hint">A·B 플레이리스트에 올려 둔 원곡을 변환 원본 리스트 맨 위로 가져와 바로 선택합니다.</p>
+  <div id="convImportList" class="conv-import-list"></div>
+</dialog>
+
 <dialog id="promptDialog" class="dialog">
   <form method="dialog" id="promptForm">
     <h3 id="promptTitle">이름</h3>
@@ -1440,6 +1513,7 @@ html[data-theme="light"] .dev-chip-cur{color:#047857}
     <h4>5. BPM 변환</h4>
     <ul>
       <li>원본 음악을 고르면 <strong>구간 끝(완성 음악 기준 누적 초)</strong>과 <strong>목표 개수 또는 목표 BPM</strong>을 입력합니다. 목표 개수와 BPM은 자동으로 서로 환산됩니다.</li>
+      <li><strong>원본 음원 리스트</strong>: 고른 음원은 <strong>“원본 음원 리스트” 맨 위(최신 우선)</strong>에 자동 저장되어 다음부터는 행을 탭 한 번으로 다시 선택할 수 있습니다(새로고침해도 유지, 다시 열면 1번 원본이 자동 선택). <strong>A·B 곡 가져오기</strong>로 A·B 플레이리스트의 원곡을 바로 가져오고, 행의 <strong>×</strong>는 이 리스트에서만 지웁니다(A·B 곡은 그대로).</li>
       <li>변환 전에 구간별 <strong>배속 · 필요한 원곡 길이 · 전체 완성 길이</strong>를 바로 계산하고, 원곡 길이를 넘으면 즉시 경고합니다.</li>
       <li>변환은 브라우저 안에서만(인터넷·외부 서버 없이) 실행되며 결과는 <strong>WAV(48kHz, 16-bit)</strong>로 만듭니다. 저장하기 전에 <strong>파일명</strong>을 직접 정할 수 있고, <strong>WAV</strong> 또는 <strong>MP3(128·192·320 kbps, 내장 인코더)</strong>로 내려받을 수 있습니다.</li>
       <li>변환된 결과는 <strong>C 플레이리스트에 자동 추가</strong>(기본 켜짐)되거나 결과 카드의 버튼으로 추가됩니다. 파일명에 쓸 수 없는 문자(<code>/ \ : * ? " &lt; &gt; |</code>)는 자동으로 <code>_</code>로 바뀌고, 확장자는 중복되지 않게 자동으로 붙습니다. 설정은 프리셋(localStorage)과 JSON 파일로 저장·공유할 수 있습니다.</li>
@@ -2236,7 +2310,7 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   }
   var state = defaultState();
   var tracks = new Map(); // id -> {id,name,type,size,duration,blob,url}
-  var persist = { mode: 'pending', db: null, error: null };
+  var persist = { mode: 'pending', db: null, convDb: null, error: null };
   var currentTab = 'mixer';
   var syncPending = null;           // { leader, startedAt, entries: [{ key, offset, dueAt, timerId }] }
   var syncNote = { text: '', tone: 'idle' };
@@ -2302,6 +2376,51 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     if (persist.mode !== 'indexeddb' || !persist.db) return;
     try {
       var tx = persist.db.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(key);
+      await txDone(tx);
+    } catch (e) { /* 삭제 실패는 조용히 무시 */ }
+  }
+
+  /* ---------- v10: 변환 원본 음원 리스트 저장소 ----------
+     기존 bpmMixerDB(v1: kv·tracks)는 구조·버전을 그대로 두고, "변환할 원본 음원"만 담는
+     별도 IndexedDB(bpmMixerConvSrcDB, 스토어 convSources)를 쓴다. 그래서 기존 tracks 스토어·
+     cleanupOrphans()·기존 저장 데이터(버전 1로 여는 코드 포함)와 충돌하지 않고, 기존 사용자의
+     곡/플레이리스트/설정은 그대로 보존된다. "저장된 데이터 모두 삭제" 때 함께 지운다. */
+  var CONV_DB_NAME = 'bpmMixerConvSrcDB', CONV_DB_VER = 1, CONV_STORE = 'convSources';
+  function openConvDB() {
+    return new Promise(function (res, rej) {
+      if (!('indexedDB' in window)) { rej(new Error('IndexedDB 미지원')); return; }
+      var settled = false;
+      var timer = setTimeout(function () { if (!settled) { settled = true; rej(new Error('IndexedDB 응답 시간 초과')); } }, 4000);
+      var req;
+      try { req = window.indexedDB.open(CONV_DB_NAME, CONV_DB_VER); }
+      catch (e) { clearTimeout(timer); rej(e); return; }
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(CONV_STORE)) db.createObjectStore(CONV_STORE, { keyPath: 'id' });
+      };
+      req.onsuccess = function () { if (settled) { try { req.result.close(); } catch (e) {} return; } settled = true; clearTimeout(timer); res(req.result); };
+      req.onerror = function () { if (settled) return; settled = true; clearTimeout(timer); rej(req.error || new Error('IndexedDB 열기 실패')); };
+      req.onblocked = function () { if (settled) return; settled = true; clearTimeout(timer); rej(new Error('IndexedDB가 다른 탭에서 사용 중')); };
+    });
+  }
+  async function convDbGetAll(store) {
+    var tx = persist.convDb.transaction(store, 'readonly');
+    return await idbReq(tx.objectStore(store).getAll());
+  }
+  async function convDbPut(store, val) {
+    if (persist.mode !== 'indexeddb' || !persist.convDb) return false;
+    try {
+      var tx = persist.convDb.transaction(store, 'readwrite');
+      tx.objectStore(store).put(val);
+      await txDone(tx);
+      return true;
+    } catch (e) { console.warn('변환 원본 저장 오류', e); return false; }
+  }
+  async function convDbDelete(store, key) {
+    if (persist.mode !== 'indexeddb' || !persist.convDb) return;
+    try {
+      var tx = persist.convDb.transaction(store, 'readwrite');
       tx.objectStore(store).delete(key);
       await txDone(tx);
     } catch (e) { /* 삭제 실패는 조용히 무시 */ }
@@ -4099,7 +4218,12 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   /* ============================================================
      11. BPM 변환기 (계산 · UI · 프리셋)
      ============================================================ */
-  var conv = { file: null, buffer: null, peaks: null, plan: null, result: null, converting: false, engine: null, kbps: 192, lastMp3: null };
+  var conv = { file: null, sourceId: null, buffer: null, peaks: null, plan: null, result: null, converting: false, engine: null, kbps: 192, lastMp3: null };
+  /* v10: 변환할 원본 음원 리스트 — IndexedDB(bpmMixerConvSrcDB)에 영구 저장, 최신 우선(unshift).
+     항목: { id, name, size, type, duration, addedAt, blob } · convSrcCurrentId = 지금 선택된 원본 id */
+  var convSources = [];
+  var convSrcCurrentId = null;
+  var convDecodeSeq = 0;            // 선택이 바뀌면 늦게 끝난 이전 디코드 결과를 무시하는 순번
   var segEls = new Map();
   var waveRaf = 0;
 
@@ -4449,33 +4573,181 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     }
     return peaks;
   }
-  async function onConvFile(file) {
-    if (!file) return;
-    if (conv.converting) { toast('변환 중에는 파일을 바꿀 수 없습니다.', 'warn'); return; }
+  /* ---------- v10: 변환할 원본 음원 리스트 (IndexedDB 영구 저장 · 최신 우선) ----------
+     · 파일 선택/드롭 또는 “A·B 곡 가져오기”로 들어온 원본은 리스트 맨 위(unshift, 1번)에 저장되고
+       곧바로 선택·디코드·파형 표시된다.
+     · 같은 이름·크기(name+size)의 원본이 이미 있으면 새로 만들지 않고 맨 위로 올려 선택한다.
+     · 행 탭 = 그 원본으로 즉시 전환, × = 이 리스트에서만 삭제(A·B 플레이리스트 곡은 그대로). */
+  function findConvSource(name, size) {
+    var n = String(name == null ? '' : name), sz = Number(size) || 0;
+    for (var i = 0; i < convSources.length; i++) {
+      if (convSources[i].name === n && (Number(convSources[i].size) || 0) === sz) return convSources[i];
+    }
+    return null;
+  }
+  function convSourceById(id) {
+    for (var i = 0; i < convSources.length; i++) if (convSources[i].id === id) return convSources[i];
+    return null;
+  }
+  function renderConvSourceList() {
+    var ul = $('#convSrcList'); if (!ul) return;
+    ul.innerHTML = convSources.map(function (s, i) {
+      var cur = s.id === convSrcCurrentId;
+      var dur = (typeof s.duration === 'number' && isFinite(s.duration) && s.duration > 0) ? fmtTime(s.duration) : '';
+      return '<li class="conv-src-item' + (cur ? ' current' : '') + '" data-id="' + esc(s.id) + '">' +
+        '<span class="csrc-num">' + (i + 1) + '</span>' +
+        '<button class="csrc-main" type="button" title="' + esc(s.name) + ' — 탭하면 이 원본으로 변환 준비"><span class="csrc-name">' + esc(s.name) + '</span><span class="csrc-dur">' + dur + '</span></button>' +
+        '<button class="mini-btn danger csrc-del" type="button" title="이 원본 리스트에서만 삭제 (A·B 곡은 그대로)" aria-label="' + esc(s.name) + ' 원본 리스트에서 삭제">×</button>' +
+        '</li>';
+    }).join('');
+    var cnt = $('#convSrcCount'); if (cnt) cnt.textContent = String(convSources.length);
+    var empty = $('#convSrcEmpty'); if (empty) empty.hidden = convSources.length > 0;
+    ul.hidden = convSources.length === 0;
+  }
+  /* 새 원본을 리스트 맨 위(1번)에 영구 저장한다. 같은 이름·크기가 이미 있으면 맨 위로 올려(addedAt 갱신)
+     그 항목을 그대로 돌려준다(중복 생성 없음). */
+  async function addConvSourceBlob(blob, name, opts) {
+    opts = opts || {};
+    if (!blob) return null;
+    name = String(name || opts.name || '음원');
+    var size = (typeof blob.size === 'number') ? blob.size : (Number(opts.size) || 0);
+    var ex = findConvSource(name, size);
+    if (ex) {
+      var at = convSources.indexOf(ex);
+      if (at >= 0) convSources.splice(at, 1);
+      ex.addedAt = nextAddedAt();
+      convSources.unshift(ex);
+      await convDbPut(CONV_STORE, ex);
+      renderConvSourceList(); renderStorage();
+      return ex;
+    }
+    var dur = (typeof opts.duration === 'number' && opts.duration > 0) ? opts.duration : await probeDuration(blob);
+    var srcAddedAt = nextAddedAt();
+    var rec = {
+      id: uid('csrc'), name: name, type: opts.type || blob.type || 'audio/mpeg',
+      size: size, duration: dur, addedAt: srcAddedAt, blob: blob
+    };
+    convSources.unshift(rec);
+    await convDbPut(CONV_STORE, rec);
+    renderConvSourceList(); renderStorage();
+    return rec;
+  }
+  /* 선택된 원본을 비동기로 디코드해 파형·구간 계산에 반영한다.
+     디코드 중 다른 원본을 골랐으면(순번·선택 불일치) 늦게 끝난 결과는 버린다. */
+  async function loadConvSource(rec) {
+    if (!rec) return;
+    var seq = ++convDecodeSeq;
+    conv.sourceId = rec.id;
+    conv.file = { name: rec.name, size: rec.size, type: rec.type };
+    conv.buffer = null; conv.peaks = null;
     if (conv.result) {
       try { URL.revokeObjectURL(conv.result.url); } catch (e) {}
       if (conv.result.mp3) { try { URL.revokeObjectURL(conv.result.mp3.url); } catch (e) {} }
       conv.result = null;
     }
     conv.lastMp3 = null;
-    var resBox = $('#convResult'); resBox.hidden = true; resBox.innerHTML = '';
-    conv.file = file; conv.buffer = null; conv.peaks = null;
-    $('#srcInfo').textContent = file.name + ' · ' + fmtBytes(file.size) + ' · 분석 중…';
+    var resBox = $('#convResult'); if (resBox) { resBox.hidden = true; resBox.innerHTML = ''; }
+    var info = $('#srcInfo');
+    var durTxt = (typeof rec.duration === 'number' && isFinite(rec.duration) && rec.duration > 0) ? (' · ' + fmtTime(rec.duration)) : '';
+    if (info) info.innerHTML = '<strong>' + esc(rec.name) + '</strong>' + durTxt + ' · ' + fmtBytes(rec.size) + ' · 분석 중…';
     setConvStatus('음악을 해석하는 중입니다…', 'idle'); setConvProgress(0);
     refreshComputed();
     try {
-      var buffer = await decodeFile(file);
+      var buffer = await decodeFile(rec.blob);
+      if (seq !== convDecodeSeq || convSrcCurrentId !== rec.id) return;
       conv.buffer = buffer;
       conv.peaks = computePeaks(buffer, 1400);
-      $('#srcInfo').innerHTML = '<strong>' + esc(file.name) + '</strong> · 원곡 ' + fmtTime(buffer.duration) + ' (' + buffer.duration.toFixed(2) + '초) · ' + fmtBytes(file.size) + ' · ' + buffer.numberOfChannels + 'ch ' + buffer.sampleRate + 'Hz';
+      rec.duration = buffer.duration;
+      if (info) info.innerHTML = '<strong>' + esc(rec.name) + '</strong> · 원곡 ' + fmtTime(buffer.duration) + ' (' + buffer.duration.toFixed(2) + '초) · ' + fmtBytes(rec.size) + ' · ' + buffer.numberOfChannels + 'ch ' + buffer.sampleRate + 'Hz';
       setConvStatus('음악을 불러왔습니다. 구간을 입력하면 바로 계산됩니다.', 'idle');
     } catch (e) {
+      if (seq !== convDecodeSeq || convSrcCurrentId !== rec.id) return;
       console.error(e);
-      $('#srcInfo').textContent = '⚠ ' + file.name + ' — 이 브라우저에서 해석할 수 없습니다 (MP3 / WAV 권장)';
+      if (info) info.textContent = '⚠ ' + rec.name + ' — 이 브라우저에서 해석할 수 없습니다 (MP3 / WAV 권장)';
       setConvStatus('음악을 해석하지 못했습니다: ' + (e.message || e), 'error');
       toast('음악 파일을 해석하지 못했습니다. MP3/WAV 파일로 다시 시도해 주세요.', 'error');
     }
     refreshComputed();
+  }
+  async function selectConvSource(id) {
+    var rec = convSourceById(id);
+    if (!rec) return false;
+    if (conv.converting) { toast('변환 중에는 원본을 바꿀 수 없습니다.', 'warn'); return false; }
+    convSrcCurrentId = id;
+    renderConvSourceList();
+    await loadConvSource(rec);
+    return true;
+  }
+  async function deleteConvSource(id) {
+    var i = -1;
+    for (var k = 0; k < convSources.length; k++) if (convSources[k].id === id) { i = k; break; }
+    if (i < 0) return;
+    var rec = convSources[i];
+    var wasCur = convSrcCurrentId === id;
+    if (conv.converting && wasCur) { toast('변환 중에는 지금 선택된 원본을 삭제할 수 없습니다.', 'warn'); return; }
+    convSources.splice(i, 1);
+    await convDbDelete(CONV_STORE, id);
+    if (wasCur) {
+      /* 현재 선택 곡이었으면 다음 1번 곡으로 전환하거나, 남은 곡이 없으면 비운다 */
+      convSrcCurrentId = convSources.length ? convSources[0].id : null;
+      renderConvSourceList(); renderStorage();
+      if (convSrcCurrentId) await loadConvSource(convSources[0]);
+      else {
+        convDecodeSeq++;
+        conv.sourceId = null; conv.file = null; conv.buffer = null; conv.peaks = null;
+        var info = $('#srcInfo'); if (info) info.textContent = '선택된 음악 없음';
+        setConvStatus('변환할 원본 음악을 선택해 주세요.', 'idle'); setConvProgress(0);
+        refreshComputed();
+      }
+    } else { renderConvSourceList(); renderStorage(); }
+    toast('“' + rec.name + '”을(를) 원본 리스트에서 삭제했습니다' + (convSources.length ? '' : ' — A·B 플레이리스트 곡은 그대로입니다.') + '.', 'ok');
+  }
+  /* A·B 플레이리스트에 이미 올려 둔 원곡을 변환 원본 리스트로 가져오는 모달 */
+  function renderConvImportList() {
+    var box = $('#convImportList'); if (!box) return;
+    var html = '';
+    ['A', 'B'].forEach(function (k) {
+      var d = state.decks[k]; if (!d) return;
+      d.playlists.forEach(function (pl) {
+        var items = (pl.tracks || []).map(function (id) { return tracks.get(id); }).filter(Boolean);
+        if (!items.length) return;
+        html += '<div class="ci-group">' + esc(k + ' · ' + pl.name + ' (' + items.length + '곡)') + '</div>';
+        html += items.map(function (t) {
+          var dur = (t.duration && isFinite(t.duration)) ? fmtTime(t.duration) : '';
+          return '<button class="ci-item" type="button" data-id="' + esc(t.id) + '" data-deck="' + k + '">' +
+            '<span class="ci-deck ci-' + k.toLowerCase() + '">' + k + '</span>' +
+            '<span class="ci-body"><span class="ci-name">' + esc(t.name) + '</span><span class="ci-meta">' + esc(pl.name) + (dur ? (' · ' + dur) : '') + '</span></span>' +
+            '<span class="ci-add" aria-hidden="true">＋</span></button>';
+        }).join('');
+      });
+    });
+    box.innerHTML = html || '<div class="ci-empty">A·B 플레이리스트에 곡이 없습니다.<br>믹서 탭에서 A·B에 원곡을 먼저 추가해 주세요.</div>';
+  }
+  function openConvImportDialog() {
+    renderConvImportList();
+    openModal($('#convImportDialog'));
+  }
+  async function importDeckTrackToConv(trackId) {
+    var t = tracks.get(trackId); if (!t) return;
+    closeModal($('#convImportDialog'));
+    if (conv.converting) { toast('변환 중에는 원본을 바꿀 수 없습니다.', 'warn'); return; }
+    var rec = await addConvSourceBlob(t.blob, t.name, { type: t.type, duration: t.duration });
+    if (!rec) return;
+    convSrcCurrentId = rec.id;
+    renderConvSourceList();
+    await loadConvSource(rec);
+    toast('“' + t.name + '”을(를) 원본 리스트 맨 위로 가져왔습니다.', 'ok');
+  }
+
+  async function onConvFile(file) {
+    if (!file) return;
+    if (conv.converting) { toast('변환 중에는 파일을 바꿀 수 없습니다.', 'warn'); return; }
+    /* v10: 고른 음원은 자동으로 원본 리스트 맨 위(1번)에 영구 저장(같은 이름·크기는 맨 위로 이동) 후 즉시 선택 */
+    var rec = await addConvSourceBlob(file, file.name || '음원', { type: file.type || 'audio/mpeg' });
+    if (!rec) return;
+    convSrcCurrentId = rec.id;
+    renderConvSourceList();
+    await loadConvSource(rec);
   }
 
   /* ---------- Web Worker 변환 + 메인 스레드 폴백 ----------
@@ -5108,15 +5380,25 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     $('#clearStorageBtn').addEventListener('click', clearAllStorage);
   }
   async function clearAllStorage() {
-    if (!(await uiConfirm('저장된 모든 음원·플레이리스트·설정을 삭제하고 초기 상태로 되돌릴까요? (이 작업은 되돌릴 수 없습니다)', { title: '모든 데이터 삭제', okText: '모두 삭제' }))) return;
+    if (!(await uiConfirm('저장된 모든 음원·플레이리스트·설정·변환 원본 리스트를 삭제하고 초기 상태로 되돌릴까요? (이 작업은 되돌릴 수 없습니다)', { title: '모든 데이터 삭제', okText: '모두 삭제' }))) return;
     stopTogether();
     tracks.forEach(function (t) { try { URL.revokeObjectURL(t.url); } catch (e) {} });
+    convDecodeSeq++;
+    convSources = []; convSrcCurrentId = null;
     try { if (persist.db) persist.db.close(); } catch (e) {}
-    persist.db = null;
+    try { if (persist.convDb) persist.convDb.close(); } catch (e) {}
+    persist.db = null; persist.convDb = null;
     await new Promise(function (res) {
       try {
         var r = window.indexedDB.deleteDatabase(DB_NAME);
         r.onsuccess = r.onerror = r.onblocked = function () { res(); };
+        setTimeout(res, 1500);
+      } catch (e) { res(); }
+    });
+    await new Promise(function (res) {
+      try {
+        var r2 = window.indexedDB.deleteDatabase(CONV_DB_NAME);
+        r2.onsuccess = r2.onerror = r2.onblocked = function () { res(); };
         setTimeout(res, 1500);
       } catch (e) { res(); }
     });
@@ -5140,6 +5422,26 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (f) await onConvFile(f);
     });
+    /* v10: 원본 음원 리스트 행 탭 = 그 원본으로 전환, × = 이 리스트에서만 삭제 */
+    var srcUl = $('#convSrcList');
+    if (srcUl) srcUl.addEventListener('click', function (e) {
+      var li = e.target.closest('.conv-src-item'); if (!li) return;
+      var id = li.dataset.id;
+      if (e.target.closest('.csrc-del')) { deleteConvSource(id); return; }
+      if (e.target.closest('.csrc-main')) selectConvSource(id);
+    });
+    var impBtn = $('#convImportAB');
+    if (impBtn) impBtn.addEventListener('click', openConvImportDialog);
+    var impDlg = $('#convImportDialog');
+    if (impDlg) {
+      var impClose = $('#convImportClose');
+      if (impClose) impClose.addEventListener('click', function () { closeModal(impDlg); });
+      impDlg.addEventListener('click', function (e) {
+        if (e.target === impDlg) { closeModal(impDlg); return; }
+        var item = e.target.closest('.ci-item'); if (item) importDeckTrackToConv(item.dataset.id);
+      });
+      impDlg.addEventListener('cancel', function (e) { if (e.preventDefault) e.preventDefault(); closeModal(impDlg); });
+    }
     $('#addSeg').addEventListener('click', function () {
       state.converter.rows.push({ id: uid('seg'), use: true, end: '', count: '', bpm: '', mode: 'count' });
       renderSegRows(); refreshComputed(); schedulePersist();
@@ -5337,11 +5639,14 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     else { modeEl.textContent = '메모리 모드 (저장 안 됨)'; modeEl.dataset.tone = 'warn'; }
     var bytes = 0;
     tracks.forEach(function (t) { bytes += (t.blob && t.blob.size) || t.size || 0; });
+    var srcBytes = 0;
+    convSources.forEach(function (s) { srcBytes += (s.blob && s.blob.size) || s.size || 0; });
     var est = null;
     try { if (navigator.storage && navigator.storage.estimate) est = await navigator.storage.estimate(); } catch (e) {}
     var usage = est && typeof est.usage === 'number' ? est.usage : null;
     var quota = est && typeof est.quota === 'number' ? est.quota : null;
     var txt = '저장된 음원 ' + tracks.size + '곡 · 음원 용량 약 ' + fmtBytes(bytes);
+    if (convSources.length) txt += ' · 변환 원본 ' + convSources.length + '곡 약 ' + fmtBytes(srcBytes) + ' (합계 ' + fmtBytes(bytes + srcBytes) + ')';
     if (quota) {
       var pct = quota > 0 ? (usage / quota * 100) : 0;
       txt += ' · 브라우저 저장 사용 ' + fmtBytes(usage) + ' / 여유 ' + fmtBytes(Math.max(0, quota - usage)) + ' (' + (pct < 1 ? pct.toFixed(2) : pct.toFixed(1)) + '%)';
@@ -5388,6 +5693,26 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
           addedAt: addedAt, blob: t.blob, url: URL.createObjectURL(t.blob)
         });
       });
+      /* v10: 변환 원본 리스트 복원 (별도 DB) — 저장된 addedAt 내림정렬 = 최신 우선(1번이 가장 최근) */
+      try { persist.convDb = await openConvDB(); }
+      catch (e2) { console.warn('변환 원본 저장소를 열지 못했습니다 → 이번 세션은 메모리로만 유지', e2); persist.convDb = null; }
+      if (persist.convDb) {
+        var srcRows = await convDbGetAll(CONV_STORE);
+        srcRows = srcRows.filter(function (s) { return s && s.id && s.blob; });
+        srcRows.forEach(function (s) {
+          if (typeof s.addedAt === 'number' && isFinite(s.addedAt) && s.addedAt > lastAddedAt) lastAddedAt = s.addedAt;
+        });
+        srcRows.sort(function (a, b) { return (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0); });
+        convSources = srcRows.map(function (s) {
+          return {
+            id: s.id, name: s.name || '음원', type: s.type || 'audio/mpeg',
+            size: s.size || (s.blob && s.blob.size) || 0,
+            duration: (typeof s.duration === 'number' && isFinite(s.duration)) ? s.duration : null,
+            addedAt: (typeof s.addedAt === 'number' && isFinite(s.addedAt)) ? s.addedAt : 0,
+            blob: s.blob
+          };
+        });
+      }
     } catch (e) {
       console.warn('IndexedDB 사용 불가 → 메모리 모드', e);
       persist.mode = 'memory'; persist.error = e; persist.db = null;
@@ -5412,6 +5737,8 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       d.currentTrackId = found;
     });
     cleanupOrphans(true);
+    /* v10: 원본 리스트는 언제나 1번(가장 최근 올린 원본)을 기본 선택으로 둔다 */
+    convSrcCurrentId = convSources.length ? convSources[0].id : null;
     if (!state.converter.rows.length) {
       state.converter.rows = [
         { id: uid('seg'), use: true, end: '', count: '', bpm: '', mode: 'count' },
@@ -5464,6 +5791,10 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     refreshComputed();
     renderSyncStatus();
     await renderStorage();
+    /* v10: 변환 원본 리스트 렌더 + 1번(가장 최근 올린 원본) 자동 선택·표시.
+       무거운 오디오 디코드는 첫 화면을 막지 않도록 기다리지 않고 비동기로 시작한다. */
+    renderConvSourceList();
+    if (convSources.length) loadConvSource(convSources[0]);
     if (didMigrateTriple) {
       toast('3트랙 업그레이드: 기존 A·B 플레이리스트는 그대로 두고, 변환 음원 전용 C 플레이리스트를 새로 만들었습니다.', 'info', 5200);
     }
@@ -5478,6 +5809,11 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     getCtx: function () { return ctx; },
     getSyncPending: function () { return syncPending; },
     getConv: function () { return conv; },
+    getConvSources: function () { return convSources; },
+    getConvSrcCurrentId: function () { return convSrcCurrentId; },
+    selectConvSource: selectConvSource,
+    deleteConvSource: deleteConvSource,
+    importDeckTrackToConv: importDeckTrackToConv,
     getWorkerState: function () { return { blocked: workerBlocked, active: !!convWorker, silenceMs: WORKER_SILENCE_MS }; },
     computePlan: computePlan,
     addFilesToDeck: addFilesToDeck,
