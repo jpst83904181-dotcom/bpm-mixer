@@ -81,6 +81,14 @@ html[data-theme="light"] .topbar{background:rgba(238,242,248,.9); background:col
 .tab:hover{color:var(--text)}
 .tab.active{background:var(--accent); color:var(--accent-ink); box-shadow:0 4px 14px rgba(56,189,248,.28)}
 .top-actions{display:flex;gap:8px;align-items:center}
+/* v9 — 앱 버전 배지 (캐시된 구버전인지 한눈에 확인) */
+.app-ver{
+  display:inline-flex; align-items:center; justify-content:center; flex:none;
+  padding:2px 7px; border-radius:999px; border:1px solid var(--line-2);
+  background:var(--panel-2); color:var(--muted);
+  font-size:11.5px; font-weight:800; letter-spacing:.02em; line-height:1.35;
+  user-select:none; white-space:nowrap;
+}
 
 /* ===== 버튼 ===== */
 .icon-btn{
@@ -870,6 +878,7 @@ html[data-theme="light"] .dev-chip-cur{color:#047857}
       <h1>BPM 트리플 믹서</h1>
       <p>A·B 원곡 + C 변환 BPM 겹쳐 듣기 &amp; 구간별 BPM 변환</p>
     </div>
+    <span class="app-ver" id="appVer" title="앱 버전 v9 — 이 글자가 v9가 아니면 예전 버전이 캐시된 것이니 새로고침하세요">v9</span>
   </div>
   <nav class="tabs" role="tablist" aria-label="화면 전환">
     <button class="tab active" role="tab" data-tab="mixer" aria-selected="true" aria-controls="tab-mixer">🎛 트리플 믹서</button>
@@ -1411,7 +1420,7 @@ html[data-theme="light"] .dev-chip-cur{color:#047857}
       <li><strong>플레이어 A · B는 원곡 전용</strong>입니다. MP3·WAV 등 원본 음악을 직접 추가해 100% 원본 속도로 재생합니다. 변환 결과는 A·B에 자동으로 들어가지 않습니다.</li>
       <li><strong>플레이어 C는 변환 BPM 전용</strong>입니다. C에는 직접 파일을 추가할 수 없고, <strong>BPM 변환 탭의 5번 “변환 &amp; C 플레이리스트로”</strong>에서 변환을 마치면 자동으로(또는 결과 카드의 “＋ C 플레이리스트에 추가” 버튼으로) C에 들어갑니다. 최상단의 <em>고급: 미세 배속 보정</em>으로 80~120%만 살짝 조정할 수 있습니다.</li>
       <li>각 플레이어에서 플레이리스트를 여러 개 만들고 이름을 바꾸고 전환할 수 있습니다(＋ / ✎ / 🗑). 업로드한 음원과 플레이리스트는 <strong>IndexedDB에 자동 저장</strong>되어 브라우저를 닫거나 새로고침해도 그대로 남아 있습니다.</li>
-      <li><strong>새로 추가한 곡은 항상 목록 맨 위(최신 우선)</strong>에 들어가고 목록 스크롤도 맨 위로 이동해 새 곡이 바로 보입니다 — 파일 추가 · BPM 변환(C) · ＋ A/B 추가 모두 동일합니다. 곡 목록은 <strong>▲▼ 버튼 또는 드래그</strong>로 순서를 바꿀 수 있고, ✕로 삭제합니다. 트랙 반복 · 자동 다음 곡을 켜고 끌 수 있습니다.</li>
+      <li><strong>새로 추가한 곡은 항상 목록 맨 위(최신 우선)</strong>에 들어가고 목록 스크롤도 맨 위로 이동해 새 곡이 바로 보입니다 — 파일 추가 · BPM 변환(C) · ＋ A/B 추가 모두 동일합니다. <strong>새로 추가·변환한 곡은 자동으로 현재 곡(1번)으로 선택·로드</strong>되어 바로 재생할 수 있습니다(그 덱이 재생 중이었을 때만 재생은 끊지 않습니다). 앱을 새로 열거나 새로고침해도 각 덱은 <strong>1번 곡부터</strong> 시작합니다. 곡 목록은 <strong>▲▼ 버튼 또는 드래그</strong>로 순서를 바꿀 수 있고, ✕로 삭제합니다. 트랙 반복 · 자동 다음 곡을 켜고 끌 수 있습니다.</li>
     </ul>
     <h4>3. 체크박스(A · B · C)와 지연 동시 재생</h4>
     <ul>
@@ -2979,6 +2988,46 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     if (ui.trackList.clientHeight === 0) pendingScrollTop[key] = true;
   }
 
+  /* ---------- v9 "1번 재생 우선": 새 곡을 현재 선택·로드 곡으로 ----------
+     새로 추가/변환된 곡은 목록 맨 위(pl.tracks[0])에 들어간다. 그 덱의 현재 선택·로드 곡(currentTrackId)도
+     항상 그 1번 곡으로 바꾼다 — 정지·일시정지 상태면 즉시 전환하고 loadCurrentTrack + markCurrent + renderDeck
+     + scrollTrackListToTop 을 실행한다.
+     단, 그 덱이 지금 재생 중이면 재생을 끊지 않는다: pendingTopSelect 만 남겨 두고, 정지하거나 일시정지 후
+     다시 재생하거나 곡이 끝났을 때 1번 곡으로 전환한다. */
+  var pendingTopSelect = { A: false, B: false, C: false };
+  function topValidTrackId(pl) {
+    if (!pl || !Array.isArray(pl.tracks)) return null;
+    for (var i = 0; i < pl.tracks.length; i++) if (tracks.has(pl.tracks[i])) return pl.tracks[i];
+    return null;
+  }
+  function selectNewestTop(key, opts) {
+    opts = opts || {};
+    var d = state.decks[key], pl = currentPlaylist(key);
+    var top = topValidTrackId(pl);
+    if (!top) { renderDeck(key); scrollTrackListToTop(key); return false; }
+    if (isPlaying(key) && !opts.force) {
+      pendingTopSelect[key] = true;
+      renderDeck(key); markCurrent(key); scrollTrackListToTop(key);
+      return false;
+    }
+    pendingTopSelect[key] = false;
+    var changed = d.currentTrackId !== top;
+    d.currentTrackId = top;
+    loadCurrentTrack(key); markCurrent(key); renderDeck(key); scrollTrackListToTop(key);
+    return changed;
+  }
+  function applyPendingTopSelect(key) {
+    if (!pendingTopSelect[key]) return false;
+    pendingTopSelect[key] = false;
+    var d = state.decks[key], pl = currentPlaylist(key);
+    var top = topValidTrackId(pl);
+    if (!top) return false;
+    if (d.currentTrackId === top && deckRuntime[key].currentLoadedId === top) return false;
+    d.currentTrackId = top;
+    loadCurrentTrack(key); markCurrent(key); persistState();
+    return true;
+  }
+
   async function addFilesToDeck(key, fileList) {
     if (DECK_ROLE[key] && DECK_ROLE[key].locked) {
       // C 플레이리스트는 변환된 BPM 음원 전용 — 직접 파일 추가 불가
@@ -3002,10 +3051,11 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       addTrackIdToPlaylistTop(pl, id); added.push(id);
       if (persist.mode === 'indexeddb') await idbPut('tracks', rec);
     }
-    var d = state.decks[key];
-    if (!d.currentTrackId || !tracks.has(d.currentTrackId)) { d.currentTrackId = pl.tracks[0] || added[0]; loadCurrentTrack(key); }
-    renderDeck(key); scrollTrackListToTop(key); renderStorage(); persistState();
-    toast(key + ' 플레이리스트 “' + pl.name + '”에 ' + added.length + '곡 추가' + (persist.mode === 'memory' ? ' (메모리 모드 — 새로고침 시 사라짐)' : ''), persist.mode === 'memory' ? 'warn' : 'ok');
+    // v9: 새로 추가한 곡(맨 위 1번)으로 현재 선택·로드 곡을 항상 전환한다 (재생 중일 때만 재생 유지)
+    selectNewestTop(key);
+    renderStorage(); persistState();
+    var addSelNote = isPlaying(key) ? ' — 재생 중인 곡은 그대로 두었습니다' : ' · 새 곡을 맨 위에 선택했습니다';
+    toast(key + ' 플레이리스트 “' + pl.name + '”에 ' + added.length + '곡 추가' + addSelNote + (persist.mode === 'memory' ? ' (메모리 모드 — 새로고침 시 사라짐)' : ''), persist.mode === 'memory' ? 'warn' : 'ok');
     return added;
   }
   async function addBlobToDeck(key, blob, name, opts) {
@@ -3016,10 +3066,10 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     var rec = { id: id, name: name, type: opts.type || blob.type || 'audio/wav', size: blob.size || 0, duration: dur, addedAt: nextAddedAt(), blob: blob };
     tracks.set(id, Object.assign({}, rec, { url: URL.createObjectURL(blob) }));
     addTrackIdToPlaylistTop(pl, id);
-    var d = state.decks[key];
-    if (!d.currentTrackId || !tracks.has(d.currentTrackId)) { d.currentTrackId = pl.tracks[0] || id; loadCurrentTrack(key); }
     if (persist.mode === 'indexeddb') await idbPut('tracks', rec);
-    renderDeck(key); scrollTrackListToTop(key); renderStorage(); persistState();
+    // v9: 새로 추가한 곡(맨 위 1번)으로 현재 선택·로드 곡을 항상 전환한다 (재생 중일 때만 재생 유지)
+    selectNewestTop(key);
+    renderStorage(); persistState();
     return id;
   }
   function removeTrackFromPlaylist(key, trackId) {
@@ -3121,6 +3171,8 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     try { ensureAudio(); } catch (e) { toast('오디오를 시작할 수 없습니다: ' + (e.message || e), 'error'); return false; }
     var d = state.decks[key], rt = deckRuntime[key], a = rt.audioEl;
     var pl = currentPlaylist(key);
+    // 재생 중 새 곡이 추가돼 보류된 "1번 곡 선택"을 다시 재생할 때 반영한다
+    if (pendingTopSelect[key] && !isPlaying(key)) applyPendingTopSelect(key);
     if (!d.currentTrackId || !tracks.has(d.currentTrackId)) {
       if (pl && pl.tracks.length && tracks.has(pl.tracks[0])) {
         d.currentTrackId = pl.tracks[0]; loadCurrentTrack(key); markCurrent(key);
@@ -3159,6 +3211,8 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       if (!syncNote || !syncNote.text || syncNote.tone === 'warn') syncNote = { text: '', tone: 'idle' };
       renderSyncStatus();
     }
+    // 재생 중 새 곡이 추가돼 보류된 "1번 곡 선택"을 정지 시점에 반영한다
+    if (pendingTopSelect[key]) applyPendingTopSelect(key);
     refreshDeckPlayUI(key);
   }
   function togglePlay(key) {
@@ -3168,6 +3222,12 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
   function onDeckEnded(key) {
     var d = state.decks[key], rt = deckRuntime[key], a = rt.audioEl;
     if (d.loopTrack) { try { a.currentTime = 0; } catch (e) {} a.play().catch(function () {}); return; }
+    if (pendingTopSelect[key]) {
+      // 재생 중 새 곡이 추가돼 보류된 경우: 다음 곡 대신 맨 위(1번) 새 곡으로 전환하고 멈춘다
+      applyPendingTopSelect(key);
+      refreshDeckPlayUI(key);
+      return;
+    }
     if (d.autoNext !== false) {
       var pl = currentPlaylist(key); var i = pl ? pl.tracks.indexOf(d.currentTrackId) : -1;
       if (i >= 0 && i < pl.tracks.length - 1) {
@@ -4811,8 +4871,14 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     if (id) {
       r.addedToC = true; r.trackId = id;
       renderConvResult();
+      // v9: 방금 변환한 곡(맨 위 1번)을 현재 선택·로드 곡으로 갱신 + 목록 맨 위로 스크롤
+      // (addBlobToDeck 안에서 이미 전환하지만, 변환 직후에는 확실히 한 번 더 보장한다. C 재생 중이면 재생은 유지)
+      selectNewestTop('C');
+      scrollTrackListToTop('C');
+      persistState();
       var pl = currentPlaylist('C');
-      toast('C 플레이리스트 “' + (pl ? pl.name : 'C') + '”에 추가했습니다. 믹서 탭에서 재생할 수 있습니다.', 'ok', 3800);
+      var cPlayNote = isPlaying('C') ? ' C가 재생 중이라 재생 곡은 그대로 두었습니다 — 정지 후 재생하면 새 곡부터 시작합니다.' : ' 믹서 탭에서 바로 재생할 수 있습니다.';
+      toast('C 플레이리스트 “' + (pl ? pl.name : 'C') + '” 맨 위에 추가하고 선택했습니다.' + cPlayNote, 'ok', 3800);
     }
   }
 
@@ -5338,13 +5404,12 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
     ensureDeckDefaults();
     DECK_KEYS.forEach(function (k) {
       var d = state.decks[k];
-      if (d.currentTrackId && !tracks.has(d.currentTrackId)) d.currentTrackId = null;
-      if (!d.currentTrackId) {
-        var pl = currentPlaylist(k);
-        var found = null;
-        if (pl) for (var j = 0; j < pl.tracks.length; j++) if (tracks.has(pl.tracks[j])) { found = pl.tracks[j]; break; }
-        d.currentTrackId = found;
-      }
+      /* v9 "1번 재생 우선": 앱을 새로 열면(새로고침·재실행) 저장돼 있던 예전 선택(예: 3번 곡)에 묶이지 않고
+         현재 플레이리스트의 맨 위(1번) 유효 곡을 기본 선택·로드한다. 목록 순서(수동 ▲▼·드래그 포함)는 그대로 둔다. */
+      var pl = currentPlaylist(k);
+      var found = null;
+      if (pl) for (var j = 0; j < pl.tracks.length; j++) if (tracks.has(pl.tracks[j])) { found = pl.tracks[j]; break; }
+      d.currentTrackId = found;
     });
     cleanupOrphans(true);
     if (!state.converter.rows.length) {
